@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Charlie's Studio · Barbería en Corrientes (demo)</title>
+  <meta name="description" content="Barbería profesional en Corrientes Capital. Reservá tu turno online con Charlie.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&family=Questrial&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="demo-bar">Versión demo para revisar con Charlie · textos, fotos y precios son de prueba</div>
+
+  <header class="site-header" id="top">
+    <a href="#inicio" class="brand" aria-label="Charlie's Studio, inicio">
+      <img src="assets/logo.png" alt="Logo de Charlie's Studio" width="40" height="44">
+      <span class="brand-name">Charlie's <span>| Studio</span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#sobre">Sobre Charlie</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#club">Club</a>
+      <a href="#productos">Productos</a>
+      <a href="#galeria">Galería</a>
+      <a href="#contacto">Contacto</a>
+      <a href="#turnos" class="btn btn-gold btn-sm nav-cta">Reservar turno</a>
+    </nav>
+    <button class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero" id="inicio">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <img class="hero-logo" src="assets/logo.png" alt="" width="150" height="166">
+        <p class="pill">★ 4.8 en Google · 24 opiniones</p>
+        <h1>Tu cabello es tu <em>carta de presentación</em></h1>
+        <p class="lead">Barbería profesional en Corrientes Capital. Cortes, barba y asesoramiento de estilo, con turno online en dos minutos.</p>
+        <div class="hero-actions">
+          <a href="#turnos" class="btn btn-gold">Reservar un turno</a>
+          <a href="https://wa.me/5493425418342" target="_blank" rel="noopener" class="btn btn-ghost">Hablar por WhatsApp</a>
+        </div>
+        <p class="hero-meta">Belgrano 1937, Corrientes · Lun a Sáb 9:30 a 12 y 16 a 21 hs</p>
+      </div>
+    </section>
+
+    <!-- NÚMEROS -->
+    <section class="stats">
+      <div><strong>+400</strong><span>clientes atendidos</span></div>
+      <div><strong>4.8</strong><span>estrellas en Google</span></div>
+      <div><strong>10</strong><span>cortes = 1 gratis</span></div>
+    </section>
+
+    <!-- SOBRE CHARLIE -->
+    <section class="section about" id="sobre">
+      <div class="about-photo">
+        <img src="https://www.charliesstudio.com.ar/assets/img-18-DjJq_eN_.webp" alt="Charlie trabajando en su barbería" loading="lazy">
+      </div>
+      <div class="about-text">
+        <p class="eyebrow">Sobre Charlie</p>
+        <h2>Quién está detrás de la <em>tijera</em></h2>
+        <p>Acá va la historia de Charlie contada por él: cómo arrancó, dónde aprendió, qué lo diferencia y por qué cada corte arranca con una charla. <span class="placeholder">[Texto a completar con Charlie en la reunión, aunque sean 5 líneas]</span></p>
+        <ul class="checks">
+          <li>Asesoramiento de estilo personalizado</li>
+          <li>Atención cercana y ambiente relajado</li>
+          <li>Perfilado de cejas, cortesía de la casa</li>
+        </ul>
+        <div class="leroy">
+          <img src="https://www.charliesstudio.com.ar/assets/leroy-BEM8AP1h.webp" alt="Leroy, el perro recepcionista" loading="lazy">
+          <p><strong>Y Leroy</strong>, el recepcionista. Cobra peaje en caricias. No le des bizcochitos.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVICIOS -->
+    <section class="section" id="servicios">
+      <div class="section-head">
+        <p class="eyebrow">Servicios</p>
+        <h2>Elegí tu servicio y <em>reservá al toque</em></h2>
+      </div>
+      <div class="cards services">
+        <article class="card">
+          <h3>Corte + perfilado de cejas</h3>
+          <p>Corte a medida con lavado, terminaciones prolijas y cejas incluidas.</p>
+          <div class="card-foot"><span>45 min</span><strong>$18.000</strong></div>
+          <a href="#turnos" class="btn btn-line" data-service="Corte + perfilado de cejas">Reservar</a>
+        </article>
+        <article class="card featured">
+          <span class="tag">El más pedido</span>
+          <h3>Corte + barba</h3>
+          <p>Corte completo, recorte y perfilado de barba con toalla caliente.</p>
+          <div class="card-foot"><span>1 h</span><strong>$20.000</strong></div>
+          <a href="#turnos" class="btn btn-gold" data-service="Corte + barba">Reservar</a>
+        </article>
+        <article class="card">
+          <h3>Perfilado de barba</h3>
+          <p>Contornos, recorte a máquina y navaja para mantenerla impecable.</p>
+          <div class="card-foot"><span>20 min</span><strong>$8.000</strong></div>
+          <a href="#turnos" class="btn btn-line" data-service="Perfilado de barba">Reservar</a>
+        </article>
+      </div>
+      <p class="note">Precios y duraciones tomados de la web actual. Se confirman en la reunión.</p>
+    </section>
+
+    <!-- TURNOS -->
+    <section class="section booking-section" id="turnos">
+      <div class="section-head">
+        <p class="eyebrow">Turnos online</p>
+        <h2>Reservá en dos minutos, <em>sin mandar mensajes</em></h2>
+        <p class="sub">Elegís servicio, día y horario. El horario queda ocupado y a Charlie le llega el turno por mail.</p>
+      </div>
+
+      <div class="booking" id="booking">
+        <div class="step">
+          <h4><span>1</span> Servicio</h4>
+          <div class="chips" id="serviceChips">
+            <button class="chip active" data-min="45">Corte + perfilado de cejas</button>
+            <button class="chip" data-min="60">Corte + barba</button>
+            <button class="chip" data-min="20">Perfilado de barba</button>
+          </div>
+        </div>
+        <div class="step">
+          <h4><span>2</span> Día</h4>
+          <div class="days" id="days"></div>
+        </div>
+        <div class="step">
+          <h4><span>3</span> Horario</h4>
+          <div class="slots" id="slots"></div>
+        </div>
+        <div class="step">
+          <h4><span>4</span> Tus datos</h4>
+          <form class="form" id="bookingForm">
+            <input type="text" placeholder="Nombre" required>
+            <input type="tel" placeholder="WhatsApp" required>
+            <button type="submit" class="btn btn-gold">Confirmar turno</button>
+          </form>
+        </div>
+        <div class="booking-done" id="bookingDone" hidden>
+          <div class="done-icon">✓</div>
+          <h3>¡Turno reservado!</h3>
+          <p id="doneText"></p>
+          <p class="note">En la web real esto lo hace Cal.com: le llega un mail a Charlie y otro al cliente.</p>
+          <button class="btn btn-line" id="bookAgain">Reservar otro</button>
+        </div>
+      </div>
+      <p class="note center">Esto es una simulación para mostrar la idea. No se guarda ningún turno.</p>
+    </section>
+
+    <!-- CLUB / FIDELIZACIÓN -->
+    <section class="section club" id="club">
+      <div class="section-head">
+        <p class="eyebrow">Club Charlie's</p>
+        <h2>Volvé seguido, <em>te conviene</em></h2>
+      </div>
+
+      <div class="club-grid">
+        <article class="stamp-card">
+          <div class="stamp-top">
+            <img src="assets/logo.png" alt="" width="44" height="49">
+            <div>
+              <h3>Tarjeta de sellos</h3>
+              <p>10 cortes y el siguiente es gratis</p>
+            </div>
+          </div>
+          <div class="stamps" id="stamps" aria-label="7 de 10 sellos"></div>
+          <p class="stamp-count"><strong id="stampNum">7</strong> de 10 · te faltan <span id="stampLeft">3</span></p>
+          <button class="btn btn-line btn-sm" id="addStamp">Sumar un sello (demo)</button>
+        </article>
+
+        <div class="perks">
+          <article class="perk">
+            <div class="perk-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></svg></div>
+            <div>
+              <h3>Traé un amigo</h3>
+              <p>Si venís con alguien nuevo, suman un sello los dos.</p>
+            </div>
+          </article>
+          <article class="perk">
+            <div class="perk-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 3 2 6M19 3l3 3"/></svg></div>
+            <div>
+              <h3>¿Hace 4 semanas que no venís?</h3>
+              <p>Te escribimos por WhatsApp para que no se te pase el corte.</p>
+            </div>
+          </article>
+          <article class="perk soon">
+            <div class="perk-icon">★</div>
+            <div>
+              <h3>Membresía mensual <span class="tag">Próximamente</span></h3>
+              <p>Un precio fijo por mes con tus cortes incluidos. Charlie define qué incluye.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRODUCTOS -->
+    <section class="section" id="productos">
+      <div class="section-head">
+        <p class="eyebrow">Productos</p>
+        <h2>Llevate el cuidado <em>a tu casa</em></h2>
+      </div>
+      <div class="cards products">
+        <article class="product">
+          <div class="product-img">Foto</div>
+          <h3>Aceite para barba</h3>
+          <p class="price">$ —</p>
+          <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/5493425418342?text=Hola%20Charlie!%20Quiero%20consultar%20por%20el%20aceite%20para%20barba">Consultar</a>
+        </article>
+        <article class="product">
+          <div class="product-img">Foto</div>
+          <h3>Shampoo</h3>
+          <p class="price">$ —</p>
+          <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/5493425418342?text=Hola%20Charlie!%20Quiero%20consultar%20por%20el%20shampoo">Consultar</a>
+        </article>
+        <article class="product">
+          <div class="product-img">Foto</div>
+          <h3>Cera / pomada</h3>
+          <p class="price">$ —</p>
+          <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/5493425418342?text=Hola%20Charlie!%20Quiero%20consultar%20por%20la%20cera">Consultar</a>
+        </article>
+      </div>
+      <p class="note">¿Qué productos vende Charlie? Fotos y precios a definir.</p>
+    </section>
+
+    <!-- GALERÍA -->
+    <section class="section" id="galeria">
+      <div class="section-head">
+        <p class="eyebrow">Galería</p>
+        <h2>Nuestro <em>trabajo</em></h2>
+      </div>
+      <div class="gallery">
+        <img src="https://www.charliesstudio.com.ar/assets/gal-1-0J9QFjG8.webp" alt="Mullet texturizado con fade" loading="lazy">
+        <img src="https://www.charliesstudio.com.ar/assets/gal-2-gtPYXH8-.webp" alt="Corte con flequillo y degradado bajo" loading="lazy">
+        <img src="https://www.charliesstudio.com.ar/assets/gal-4-_V-NpWzj.webp" alt="Corte rizado con degradado lateral" loading="lazy">
+        <img src="https://www.charliesstudio.com.ar/assets/gal-6-OR1fzSH_.webp" alt="Charlie mostrando el corte en el espejo" loading="lazy">
+        <img src="https://www.charliesstudio.com.ar/assets/gal-7-ZwxhfIEm.webp" alt="Corte bowl moderno con degradado" loading="lazy">
+        <img src="https://www.charliesstudio.com.ar/assets/gal-8-YPYAXxHt.webp" alt="Corte rizado con puntas decoloradas" loading="lazy">
+      </div>
+      <div class="center">
+        <a href="https://www.instagram.com/charlie.barberr" target="_blank" rel="noopener" class="btn btn-ghost">Ver más en Instagram</a>
+      </div>
+    </section>
+
+    <!-- OPINIONES -->
+    <section class="section" id="opiniones">
+      <div class="section-head">
+        <p class="eyebrow">Opiniones</p>
+        <h2>Lo que dicen <em>los clientes</em></h2>
+      </div>
+      <div class="cards reviews">
+        <blockquote class="card"><p>“Hace más de un año que voy. Excelente barbero y persona.”</p><cite>Gustavo M.</cite></blockquote>
+        <blockquote class="card"><p>“Sabe el tipo de pelo que tenés y te asesora en qué estilo te queda mejor.”</p><cite>Ernesto C.</cite></blockquote>
+        <blockquote class="card"><p>“Si querés un buen corte y también un buen amigo.”</p><cite>Manuel Z.</cite></blockquote>
+      </div>
+    </section>
+
+    <!-- CONTACTO -->
+    <section class="section contact" id="contacto">
+      <div class="contact-info">
+        <p class="eyebrow">Ubicación y contacto</p>
+        <h2>Te esperamos en <em>Corrientes</em></h2>
+        <dl>
+          <dt>Dirección</dt><dd>Belgrano 1937, Corrientes Capital</dd>
+          <dt>Horarios</dt><dd>Lunes a sábado: 9:30 a 12 y 16 a 21 hs<br>Domingo: cerrado</dd>
+          <dt>WhatsApp</dt><dd><a href="https://wa.me/5493425418342" target="_blank" rel="noopener">+54 9 3425 41-8342</a></dd>
+          <dt>Instagram</dt><dd><a href="https://www.instagram.com/charlie.barberr" target="_blank" rel="noopener">@charlie.barberr</a></dd>
+        </dl>
+        <div class="hero-actions left">
+          <a href="#turnos" class="btn btn-gold">Reservar turno</a>
+          <a href="https://www.google.com/maps/search/?api=1&query=Belgrano+1937+Corrientes" target="_blank" rel="noopener" class="btn btn-ghost">Cómo llegar</a>
+        </div>
+      </div>
+      <div class="map">
+        <iframe title="Mapa de Charlie's Studio" src="https://www.google.com/maps?q=Belgrano+1937,+Corrientes,+Argentina&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img src="assets/logo.png" alt="" width="48" height="53">
+    <p>Charlie's Studio · Barbería en Corrientes Capital</p>
+    <p class="small">© 2026 · Web en construcción</p>
+  </footer>
+
+  <a class="wa-float" href="https://wa.me/5493425418342" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>
+  </a>
+
+  <script src="script.js"></script>
+</body>
+</html>
