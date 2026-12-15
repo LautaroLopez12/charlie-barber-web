@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel de Charlie · Agenda</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0a09">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dueno.css">
+</head>
+<body>
+  <!-- Login -->
+  <div class="login" id="login" hidden>
+    <form class="login-box" id="loginForm">
+      <img src="../assets/logo.png" alt="" width="72" height="80">
+      <h1>Panel de Charlie</h1>
+      <p class="muted">Entrá con tu mail y contraseña para ver la agenda.</p>
+      <input type="email" name="email" placeholder="Mail" autocomplete="username" required>
+      <input type="password" name="password" placeholder="Contraseña" autocomplete="current-password" required>
+      <button class="btn btn-gold" type="submit">Entrar</button>
+      <p class="error" id="loginError" hidden></p>
+      <p class="demo-nota" id="loginDemo" hidden>Modo demo: todavía no está conectada la base de datos. Tocá "Entrar" con cualquier dato para ver cómo funciona.</p>
+    </form>
+  </div>
+
+  <!-- App -->
+  <div class="app" id="app" hidden>
+    <header class="top">
+      <img src="../assets/logo.png" alt="" width="30" height="33">
+      <h1 id="titulo">Mi agenda</h1>
+      <span class="badge-demo" id="badgeDemo" hidden>DEMO</span>
+    </header>
+
+    <main>
+      <section class="vista" id="v-inicio" hidden></section>
+
+      <section class="vista" id="v-agenda" hidden>
+        <div class="agenda-bar">
+          <div class="nav-fecha">
+            <button class="ico" id="prev" aria-label="Anterior">‹</button>
+            <button class="pill-btn" id="btnHoy">Hoy</button>
+            <button class="ico" id="next" aria-label="Siguiente">›</button>
+            <input type="date" id="fechaSel" aria-label="Elegir fecha">
+          </div>
+          <div class="segmented" id="modoVista" role="tablist">
+            <button data-dias="1" class="on">Día</button>
+            <button data-dias="3">3 días</button>
+            <button data-dias="7">Semana</button>
+          </div>
+        </div>
+        <div id="agendaCuerpo"></div>
+      </section>
+
+      <section class="vista" id="v-clientes" hidden>
+        <div class="clientes-bar">
+          <input type="search" id="buscarCliente" placeholder="Buscar por nombre, celular o mail">
+          <button class="btn btn-line btn-sm" id="btnImportar">Importar</button>
+        </div>
+        <p class="muted small" id="clientesCuenta"></p>
+        <div class="lista" id="listaClientes"></div>
+      </section>
+
+      <section class="vista" id="v-ajustes" hidden></section>
+    </main>
+
+    <button class="fab" id="fab" aria-label="Agregar">+</button>
+
+    <nav class="tabs">
+      <button data-vista="inicio"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+      <button data-vista="agenda"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Agenda</button>
+      <button data-vista="clientes"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Clientes</button>
+      <button data-vista="ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Ajustes</button>
+    </nav>
+  </div>
+
+  <dialog id="modal"><div class="modal-in" id="modalCuerpo"></div></dialog>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="../config.js"></script>
+  <script src="../js/datos.js"></script>
+  <script src="dueno.js"></script>
+</body>
+</html>

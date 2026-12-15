@@ -1,0 +1,48 @@
+# Cómo poner en marcha la agenda real
+
+Mientras `config.js` esté vacío, la web y el panel funcionan en **modo demo**: todo se guarda en el navegador y no llega ningún mail. Sirve para mostrárselo a Charlie. Para que funcione de verdad hay que crear dos cuentas gratis: **Supabase** (la base de datos) y **Brevo** (los mails). Son unos 20 minutos.
+
+## 1. Supabase (base de datos y login de Charlie)
+
+1. Entrá a <https://supabase.com> y tocá **Start your project**. Podés entrar con tu cuenta de GitHub.
+2. **New project**. Nombre: `charlie-studio`. Región: **South America (São Paulo)**. Inventá una contraseña de base de datos y guardala (no la vas a usar seguido).
+3. Cuando termine de crearse, andá a **SQL Editor → New query**, pegá todo el archivo [`supabase/schema.sql`](../supabase/schema.sql) y tocá **Run**. Tiene que decir *Success*.
+4. Crear el usuario de Charlie: **Authentication → Users → Add user → Create new user**. Poné el mail y una contraseña para Charlie, y tildá **Auto Confirm User**.
+5. Darle permiso de dueño: volvé al **SQL Editor** y corré (con su mail):
+   ```sql
+   insert into duenos (email) values ('mail-de-charlie@gmail.com');
+   ```
+   Si vos también querés entrar al panel, creá tu usuario igual y agregá tu mail con la misma línea.
+6. Cerrar el registro público: **Authentication → Sign In / Providers** y apagá **Allow new users to sign up**. (Los clientes no necesitan cuenta; solo Charlie entra con contraseña.)
+7. Copiá los datos de conexión: **Project Settings → API Keys**. Necesitás la **Project URL** y la **Publishable key** (o *anon key*). Pegalos en `config.js`, o pasámelos y los pongo yo. Son públicos, no pasa nada si quedan en GitHub.
+
+## 2. Brevo (mails de confirmación)
+
+1. Creá una cuenta gratis en <https://www.brevo.com> (300 mails por día gratis).
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: poné el mail desde el que van a salir los avisos (por ejemplo el Gmail de la barbería). Te llega un mail para verificarlo.
+3. **SMTP & API → API Keys → Generate a new API key**. Copiala (empieza con `xkeysib-`).
+4. En el **SQL Editor de Supabase** corré, con tus datos:
+   ```sql
+   select vault.create_secret('xkeysib-LA-CLAVE-QUE-COPIASTE', 'brevo_api_key');
+   update config set mail_remitente = 'el-mail-verificado@gmail.com',
+                     mail_aviso_dueno = 'mail-de-charlie@gmail.com';  -- opcional: aviso de cada turno
+   ```
+   La clave queda guardada encriptada en la base, nunca en la web.
+
+Cuando Charlie compre el dominio `.com.ar`, conviene verificarlo en Brevo (Senders, Domains → Domains) y mandar desde `turnos@sudominio.com.ar`, así los mails no caen en spam.
+
+## 3. Probar
+
+1. Abrí la web, reservá un turno con tu mail. Te tiene que llegar la confirmación.
+2. Entrá a `/dueno/` con el usuario de Charlie: el turno aparece en la agenda.
+3. Si el mail no llega: en Supabase, **SQL Editor** → `select * from net._http_response order by id desc limit 5;` muestra qué respondió Brevo.
+
+## Límites del plan gratis (de sobra para la barbería)
+
+- Supabase: 500 MB de base de datos (alcanza para cientos de miles de turnos). Si el proyecto pasa **7 días sin ningún uso** se pausa y se reactiva desde el panel de Supabase; con reservas todos los días no pasa.
+- Brevo: 300 mails por día.
+- Muchas personas reservando a la vez no es problema. Si dos eligen el mismo horario en el mismo segundo, la base de datos deja pasar solo a una y a la otra le pide elegir otro horario.
+
+## Importar los clientes de AgendaPro
+
+En AgendaPro (versión web): **Clientes → Base de clientes → Reestablecer → Acciones → Descargar este listado de clientes**. Después, en el panel: **Clientes → Importar** y subís ese archivo. Detecta solas las columnas de nombre, celular y mail, y no duplica a nadie que ya exista.
