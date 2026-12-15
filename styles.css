@@ -9,6 +9,9 @@
   --gold: #e9c84a;       /* amarillo del logo */
   --gold-soft: #c9a24d;  /* dorado más apagado para detalles */
   --warm: #7a4a22;       /* acento cálido (madera) */
+  --violet: #9d6bff;     /* el detalle violeta que pidió Charlie (amatista) */
+  --violet-deep: #5b2bb5;
+  --violet-soft: rgba(157, 107, 255, 0.16);
   --radius: 14px;
   --serif: "Playfair Display", Georgia, serif;
   --sans: "Inter", system-ui, sans-serif;
@@ -148,9 +151,11 @@ h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 
 .day small { font-size: 11px; text-transform: uppercase; opacity: .75; }
 .day b { font-size: 18px; }
 .slot.taken { opacity: .3; text-decoration: line-through; cursor: not-allowed; }
-.form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form input[name=email] { grid-column: 1 / -1; }
+.form button { grid-column: 1 / -1; }
 .form input { background: var(--bg-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 12px 14px; font: 15px var(--sans); }
-.form input:focus { outline: none; border-color: var(--gold); }
+.form input:focus { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
 .booking-done { position: absolute; inset: 0; background: var(--card); border-radius: 18px; display: grid; place-content: center; text-align: center; gap: 12px; padding: 24px; }
 .booking-done[hidden] { display: none; }
 .done-icon { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: var(--gold); color: #111; display: grid; place-items: center; font-size: 30px; font-weight: 700; }
@@ -235,3 +240,22 @@ h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 
   .btn { padding: 13px 20px; }
   .stamps { gap: 8px; }
 }
+
+/* Agenda real */
+.chip small { display: block; font-size: 11px; opacity: .7; font-weight: 400; margin-top: 2px; }
+.chip { text-align: left; }
+.days { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.day { flex-shrink: 0; }
+.cargando { color: var(--muted); font-size: 14px; font-style: italic; }
+.form-help { color: var(--muted); font-size: 13px; margin-top: 10px; }
+.form-error { margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,120,120,.4); background: rgba(255,90,90,.08); color: #ffb4b4; font-size: 14px; }
+.form-error[hidden] { display: none; }
+.form button[disabled] { opacity: .6; cursor: wait; }
+.demo-aviso { font-size: 13px; color: #d9c8ff; background: var(--violet-soft); border: 1px solid rgba(157,107,255,.35); border-radius: 10px; padding: 10px 14px; }
+.demo-aviso[hidden] { display: none; }
+.step h4 span { box-shadow: 0 0 0 3px var(--violet-soft); }
+.slot:hover, .day:hover, .chip:hover { border-color: var(--violet); }
+.done-icon { box-shadow: 0 0 0 6px var(--violet-soft), 0 0 0 7px rgba(157,107,255,.45); }
+.booking { grid-template-columns: minmax(0, 1fr); }
+.booking > * { min-width: 0; }
+.booking { box-shadow: 0 30px 80px -40px rgba(91, 43, 181, .55); }

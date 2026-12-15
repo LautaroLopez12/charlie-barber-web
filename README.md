@@ -1,9 +1,14 @@
-# Charlie's Studio · web (demo)
+# Charlie's Studio · web y agenda online
 
-Base de la web de la barbería de Charlie. Versión demo para la primera reunión: muestra la estética y las ideas (turnos, club de sellos, productos, galería, contacto).
+Web de la barbería de Charlie con turnos online reales y panel para el dueño.
 
-- `index.html` estructura y textos
-- `styles.css` colores y tipografías (sacados del logo)
-- `script.js` menú mobile, simulación de turnos y tarjeta de sellos
+- `index.html`, `styles.css`, `script.js`: la web pública.
+- `turnos.js`: la reserva de turnos (servicio, día, horario libre, datos del cliente).
+- `dueno/`: el panel de Charlie (agenda día / 3 días / semana, bloqueos, estados, cargar turnos, clientes, importar de AgendaPro, ajustes y resumen del mes). Se entra en `/dueno/`.
+- `js/datos.js`: conexión con la base de datos. Sin configurar, todo anda en **modo demo** dentro del navegador.
+- `config.js`: los datos de Supabase.
+- `supabase/schema.sql`: la base de datos completa (tablas, reglas anti doble reserva, permisos y mail de confirmación).
+
+Para ponerla en marcha de verdad: [docs/CONFIGURAR.md](docs/CONFIGURAR.md).
 
 Se publica con GitHub Pages desde la rama `main`.
