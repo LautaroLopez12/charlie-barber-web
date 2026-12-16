@@ -3,6 +3,6 @@
 // porque la base de datos solo deja hacer lo que permiten sus reglas.
 // Mientras estén vacíos, la web y el panel funcionan en MODO DEMO (los datos quedan solo en tu navegador).
 window.CHARLIE = {
-  supabaseUrl: '',   // ej: 'https://abcdxyz.supabase.co'
-  supabaseKey: '',   // ej: 'sb_publishable_...'
+  supabaseUrl: 'https://goapjvgqqbuxctojmibv.supabase.co',
+  supabaseKey: 'sb_publishable_h9UxbkncId3zg1AjXkNDJg_N-3tUtU5',
 };
