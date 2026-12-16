@@ -1,6 +1,6 @@
 # Cómo poner en marcha la agenda real
 
-Mientras `config.js` esté vacío, la web y el panel funcionan en **modo demo**: todo se guarda en el navegador y no llega ningún mail. Sirve para mostrárselo a Charlie. Para que funcione de verdad hay que crear dos cuentas gratis: **Supabase** (la base de datos) y **Brevo** (los mails). Son unos 20 minutos.
+La web necesita dos cuentas gratis: **Supabase** (la base de datos, ya creada y conectada en `config.js`) y **Brevo** (los mails). Si `config.js` está vacío, la web muestra un error de conexión.
 
 ## 1. Supabase (base de datos y login de Charlie)
 
@@ -56,3 +56,7 @@ Se calcula sola con los turnos, nadie la carga a mano:
 - Al llegar a 10 (se cambia en Ajustes), en el turno siguiente aparece el botón **Usar su corte gratis**: ese turno queda en $0 y la tarjeta vuelve a empezar.
 - El cliente ve su tarjeta en la web (sección Club) poniendo su celular y su mail, y también en el mail de confirmación (`{sellos}` en el texto). No la puede modificar.
 - En la agenda del día, el botón **Marcar como cumplidos** pone "Asistió" a todos los turnos que ya pasaron; después Charlie solo corrige al que no vino.
+
+## Dominio propio (.com.ar)
+
+Cuando Charlie compre el dominio en NIC Argentina: en GitHub, **Settings → Pages → Custom domain**, poné el dominio y seguí los pasos de DNS que indica GitHub. La web no necesita cambios porque usa rutas relativas. Después agregá el dominio nuevo en Supabase (**Authentication → URL Configuration → Site URL**).

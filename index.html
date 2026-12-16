@@ -3,18 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Charlie's Studio · Barbería en Corrientes (demo)</title>
+  <title>Charlie's Studio · Barbería en Corrientes</title>
   <meta name="description" content="Barbería profesional en Corrientes Capital. Reservá tu turno online con Charlie.">
-  <meta name="robots" content="noindex">
   <link rel="icon" href="assets/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&family=Questrial&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
-
-  <div class="demo-bar">Versión demo para revisar con Charlie · textos, fotos y precios son de prueba</div>
 
   <header class="site-header" id="top">
     <a href="#inicio" class="brand" aria-label="Charlie's Studio, inicio">
@@ -25,7 +22,6 @@
       <a href="#sobre">Sobre Charlie</a>
       <a href="#servicios">Servicios</a>
       <a href="#club">Club</a>
-      <a href="#productos">Productos</a>
       <a href="#galeria">Galería</a>
       <a href="#contacto">Contacto</a>
       <a href="dueno/" class="nav-ingresar" rel="nofollow" title="Panel de Charlie (solo el dueño)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Ingresar</a>
@@ -68,7 +64,7 @@
       <div class="about-text">
         <p class="eyebrow">Sobre Charlie</p>
         <h2 data-c="sobre_titulo">Quién está detrás de la <em>tijera</em></h2>
-        <p data-c="sobre_texto">Acá va la historia de Charlie contada por él: cómo arrancó, dónde aprendió, qué lo diferencia y por qué cada corte arranca con una charla. <span class="placeholder">[Texto a completar con Charlie en la reunión, aunque sean 5 líneas]</span></p>
+        <p data-c="sobre_texto">Acá va la historia de Charlie contada por él: cómo arrancó, dónde aprendió, qué lo diferencia y por qué cada corte arranca con una charla.</p>
         <ul class="checks" data-c-lista="sobre_puntos">
           <li>Asesoramiento de estilo personalizado</li>
           <li>Atención cercana y ambiente relajado</li>
@@ -119,7 +115,6 @@
       </div>
 
       <div class="booking" id="booking">
-        <p class="demo-aviso" id="demoAviso" hidden>Modo demo: los turnos se guardan solo en este navegador. Cuando conectemos la base de datos, quedan en la agenda de Charlie.</p>
         <div class="step">
           <h4><span>1</span> Servicio</h4>
           <div class="chips" id="serviceChips"><span class="cargando">Cargando servicios…</span></div>
@@ -181,13 +176,6 @@
 
         <div class="perks">
           <article class="perk">
-            <div class="perk-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></svg></div>
-            <div>
-              <h3>Traé un amigo</h3>
-              <p>Si venís con alguien nuevo, suman un sello los dos.</p>
-            </div>
-          </article>
-          <article class="perk">
             <div class="perk-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 3 2 6M19 3l3 3"/></svg></div>
             <div>
               <h3>¿Hace 4 semanas que no venís?</h3>
@@ -203,35 +191,6 @@
           </article>
         </div>
       </div>
-    </section>
-
-    <!-- PRODUCTOS -->
-    <section class="section" id="productos">
-      <div class="section-head">
-        <p class="eyebrow">Productos</p>
-        <h2>Llevate el cuidado <em>a tu casa</em></h2>
-      </div>
-      <div class="cards products">
-        <article class="product">
-          <div class="product-img">Foto</div>
-          <h3>Aceite para barba</h3>
-          <p class="price">$ —</p>
-          <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/5493425418342?text=Hola%20Charlie!%20Quiero%20consultar%20por%20el%20aceite%20para%20barba">Consultar</a>
-        </article>
-        <article class="product">
-          <div class="product-img">Foto</div>
-          <h3>Shampoo</h3>
-          <p class="price">$ —</p>
-          <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/5493425418342?text=Hola%20Charlie!%20Quiero%20consultar%20por%20el%20shampoo">Consultar</a>
-        </article>
-        <article class="product">
-          <div class="product-img">Foto</div>
-          <h3>Cera / pomada</h3>
-          <p class="price">$ —</p>
-          <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/5493425418342?text=Hola%20Charlie!%20Quiero%20consultar%20por%20la%20cera">Consultar</a>
-        </article>
-      </div>
-      <p class="note">¿Qué productos vende Charlie? Fotos y precios a definir.</p>
     </section>
 
     <!-- GALERÍA -->
@@ -292,7 +251,7 @@
   <footer class="footer">
     <img src="assets/logo.png" alt="" width="48" height="53">
     <p>Charlie's Studio · Barbería en Corrientes Capital</p>
-    <p class="small">© 2026 · Web en construcción · <a href="dueno/" rel="nofollow">Acceso Charlie</a></p>
+    <p class="small">© 2026 Charlie's Studio · <a href="dueno/" rel="nofollow">Acceso Charlie</a></p>
   </footer>
 
   <a class="wa-float" href="https://wa.me/5493425418342" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
@@ -300,10 +259,10 @@
   </a>
 
   <script src="js/vendor/supabase-2.120.1.js"></script>
-  <script src="config.js?v=3"></script>
-  <script src="js/datos.js?v=3"></script>
-  <script src="js/contenido.js?v=3"></script>
-  <script src="script.js?v=3"></script>
-  <script src="turnos.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="js/datos.js?v=4"></script>
+  <script src="js/contenido.js?v=4"></script>
+  <script src="script.js?v=4"></script>
+  <script src="turnos.js?v=4"></script>
 </body>
 </html>
