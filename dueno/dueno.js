@@ -42,8 +42,6 @@
 
   // ---------- login ----------
   async function iniciar() {
-    $('loginDemo').hidden = !Datos.demo;
-    $('badgeDemo').hidden = !Datos.demo;
     const s = await Datos.sesion();
     if (s) entrarApp(); else $('login').hidden = false;
   }
@@ -798,7 +796,7 @@
       <p class="ayuda">Cada vez que alguien reserva por la web, les llega un mail a los que tengan esto prendido. Apagalo para quien solo quiera entrar al panel sin recibir avisos.</p>
       ${lista.map(d => `<label class="interruptor"><span><b>${esc(d.nombre || d.email.split('@')[0])}</b><small>${esc(d.email)}</small></span>
         <input type="checkbox" data-email="${esc(d.email)}" ${d.recibe_avisos ? 'checked' : ''}><i></i></label>`).join('')}
-      ${Datos.demo ? '' : (st.config.mail_remitente ? '' : '<p class="ayuda">Ojo: los mails todavía no salen porque falta configurar Brevo (ver la guía).</p>')}</div>`;
+      ${st.config.mail_remitente ? '' : '<p class="ayuda">Ojo: los mails todavía no salen porque falta configurar Brevo (ver la guía).</p>'}</div>`;
     v.querySelectorAll('[data-email]').forEach(ch => ch.addEventListener('change', async () => {
       const d = lista.find(x => x.email === ch.dataset.email);
       try { await Datos.guardarDueno({ ...d, recibe_avisos: ch.checked }); d.recibe_avisos = ch.checked; toast(ch.checked ? 'Va a recibir los avisos' : 'Ya no le llegan avisos'); }
@@ -889,10 +887,8 @@
   function subCuenta(v) {
     v.innerHTML = `<div class="bloque">
       <button class="btn btn-danger" id="salir">Cerrar sesión</button>
-      ${Datos.demo ? '<button class="btn btn-line" id="reiniciar">Reiniciar datos de la demo</button>' : ''}</div>`;
+      </div>`;
     v.querySelector('#salir').addEventListener('click', async () => { await Datos.salir(); location.reload(); });
-    const rein = v.querySelector('#reiniciar');
-    if (rein) rein.addEventListener('click', () => { Datos.reiniciarDemo(); location.reload(); });
   }
 
   // Elegir plantilla de WhatsApp y abrir el chat

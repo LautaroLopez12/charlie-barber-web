@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dueno.css?v=3">
+  <link rel="stylesheet" href="dueno.css?v=4">
 </head>
 <body>
   <!-- Login -->
@@ -24,7 +24,6 @@
       <input type="password" name="password" placeholder="Contraseña" autocomplete="current-password" required>
       <button class="btn btn-gold" type="submit">Entrar</button>
       <p class="error" id="loginError" hidden></p>
-      <p class="demo-nota" id="loginDemo" hidden>Modo demo: todavía no está conectada la base de datos. Tocá "Entrar" con cualquier dato para ver cómo funciona.</p>
     </form>
   </div>
 
@@ -33,7 +32,6 @@
     <header class="top">
       <img src="../assets/logo.png" alt="" width="30" height="33">
       <h1 id="titulo">Mi agenda</h1>
-      <span class="badge-demo" id="badgeDemo" hidden>DEMO</span>
     </header>
 
     <main>
@@ -85,9 +83,9 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="../js/vendor/supabase-2.120.1.js"></script>
-  <script src="../config.js?v=3"></script>
-  <script src="../js/datos.js?v=3"></script>
-  <script src="../js/contenido.js?v=3"></script>
-  <script src="dueno.js?v=3"></script>
+  <script src="../config.js?v=4"></script>
+  <script src="../js/datos.js?v=4"></script>
+  <script src="../js/contenido.js?v=4"></script>
+  <script src="dueno.js?v=4"></script>
 </body>
 </html>

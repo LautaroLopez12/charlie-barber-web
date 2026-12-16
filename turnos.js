@@ -113,9 +113,7 @@
         nombre: form.nombre.value, telefono: form.telefono.value, email: form.email.value.trim(),
       });
       $('doneText').textContent = `${r.nombre.split(' ')[0]}, te esperamos el ${T.larga(T.ymd(r.inicio))} a las ${T.hm(r.inicio)} hs para ${r.servicio.toLowerCase()}.`;
-      $('doneMail').textContent = Datos.demo
-        ? 'Modo demo: en la versión real te llega la confirmación a ' + form.email.value.trim() + '.'
-        : 'Te mandamos la confirmación a ' + form.email.value.trim() + '. Si no la ves, revisá spam.';
+      $('doneMail').textContent = 'Te mandamos la confirmación a ' + form.email.value.trim() + '. Si no la ves, revisá spam.';
       if (r.sellos) {
         const sl = r.sellos;
         $('doneMail').textContent += sl.gratis_disponibles > 0 ? ' ¡Y ya tenés un corte gratis en tu tarjeta!' : ` Llevás ${sl.sellos} de ${sl.premio} sellos.`;
@@ -139,7 +137,6 @@
   });
 
   async function iniciar() {
-    $('demoAviso').hidden = !Datos.demo;
     try {
       info = await Datos.info();
       if (!info.servicios.length) { chipsEl.innerHTML = '<span class="cargando">Pronto vas a poder reservar acá.</span>'; return; }

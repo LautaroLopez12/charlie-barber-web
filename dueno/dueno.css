@@ -51,13 +51,11 @@ label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
 .login-box { width: min(380px, 100%); display: grid; gap: 12px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 30px 24px; }
 .login-box img { margin: 0 auto 4px; }
 .login-box h1 { font: 400 28px var(--serif); }
-.demo-nota { font-size: 13px; color: #d9c8ff; background: var(--violet-bg); border-radius: 10px; padding: 10px; }
 
 /* Estructura */
 .app { min-height: 100vh; padding-bottom: calc(var(--tabs-h) + 24px + env(safe-area-inset-bottom)); }
 .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgba(11,10,9,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .top h1 { font: 400 24px var(--serif); flex: 1; }
-.badge-demo { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #fff; background: var(--violet-deep); padding: 3px 8px; border-radius: 99px; }
 main { max-width: 1100px; margin: 0 auto; padding: 14px 14px 0; }
 
 .tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 30; width: min(560px, calc(100% - 16px)); height: var(--tabs-h); display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(24,21,15,.96); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.5); padding: 6px; }
