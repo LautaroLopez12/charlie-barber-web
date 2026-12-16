@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¿Cómo fue tu experiencia? · Charlie's Studio</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0a09">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&family=Questrial&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=5">
+  <style>
+    body { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+    .resena { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 30px 24px; text-align: center; }
+    .resena img { margin: 0 auto 10px; }
+    .resena h1 { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.2; margin: 6px 0; }
+    .resena .linea { width: 48px; height: 3px; border-radius: 3px; background: var(--violet); margin: 12px auto 16px; }
+    .resena p { color: var(--muted); margin: 0 0 14px; }
+    .estrellas { display: flex; justify-content: center; gap: 6px; margin: 18px 0 6px; }
+    .estrellas button { background: none; border: 0; padding: 2px; font-size: 42px; line-height: 1; color: #3a342a; cursor: pointer; transition: transform .12s, color .12s; }
+    .estrellas button.on { color: var(--gold); }
+    .estrellas button:hover { transform: scale(1.12); }
+    .que { min-height: 22px; font-family: var(--label); letter-spacing: .08em; text-transform: uppercase; font-size: 13px; color: var(--gold); }
+    .resena textarea { width: 100%; min-height: 110px; margin: 14px 0; background: var(--bg-2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: inherit; resize: vertical; }
+    .resena .btn { width: 100%; justify-content: center; }
+    .resena .btn + .btn { margin-top: 10px; }
+    .error { color: #ff7b7b; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="resena" id="caja">
+    <img src="assets/logo.png" alt="Charlie's Studio" width="64" height="70">
+    <p id="cargando">Cargando…</p>
+  </main>
+
+  <script src="js/vendor/supabase-2.120.1.js"></script>
+  <script src="config.js?v=5"></script>
+  <script src="js/datos.js?v=5"></script>
+  <script>
+  (function () {
+    const caja = document.getElementById('caja');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const logo = '<img src="assets/logo.png" alt="Charlie\'s Studio" width="64" height="70">';
+    const token = new URLSearchParams(location.search).get('t');
+    const QUE = ['', 'Muy mal', 'Mejorable', 'Bien', 'Muy bien', '¡Excelente!'];
+
+    function gracias(estrellas, google) {
+      caja.innerHTML = `${logo}<h1>¡Gracias${estrellas >= 4 ? ' de corazón' : ''}!</h1><div class="linea"></div>
+        <p>${estrellas >= 4 ? 'Nos alegra un montón que te haya gustado.' : 'Gracias por contarnos. Lo vamos a tener en cuenta para la próxima.'}</p>
+        ${google ? `<p>¿Nos das una mano dejando tu opinión también en Google? Son 10 segundos y nos ayuda a que más gente nos conozca.</p>
+          <a class="btn btn-gold" href="${esc(google)}" target="_blank" rel="noopener">⭐ Dejar la reseña en Google</a>` : ''}
+        <a class="btn btn-line" href="./#turnos">Reservar mi próximo turno</a>`;
+    }
+
+    async function iniciar() {
+      if (!token) { caja.innerHTML = `${logo}<h1>Link incompleto</h1><p>Abrí el link desde el mail que te mandamos.</p>`; return; }
+      let t;
+      try { t = await Datos.turnoResena(token); } catch (e) { caja.innerHTML = `${logo}<p class="error">${esc(Datos.mensaje(e))}</p>`; return; }
+      if (!t) { caja.innerHTML = `${logo}<h1>Link no válido</h1><p>${esc(Datos.mensaje({ message: 'RESENA_INVALIDA' }))}</p>`; return; }
+      let elegidas = 0;
+      caja.innerHTML = `${logo}<h1>¿Cómo fue tu experiencia, ${esc(t.nombre)}?</h1><div class="linea"></div>
+        <p>${esc(t.servicio)} · ${esc(t.fecha)}${t.ya ? '<br>Ya nos dejaste tu opinión; si querés, la podés cambiar.' : ''}</p>
+        <div class="estrellas" role="radiogroup" aria-label="Puntaje">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="${n} estrella${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
+        <div class="que" id="que"></div>
+        <textarea id="com" maxlength="600" placeholder="Contanos qué te pareció (opcional)"></textarea>
+        <p class="error" id="err" hidden></p>
+        <button class="btn btn-gold" id="enviar">Enviar</button>`;
+      const pintar = n => { caja.querySelectorAll('.estrellas button').forEach(b => b.classList.toggle('on', +b.dataset.n <= n)); document.getElementById('que').textContent = QUE[n] || ''; };
+      caja.querySelectorAll('.estrellas button').forEach(b => {
+        b.addEventListener('click', () => { elegidas = +b.dataset.n; pintar(elegidas); });
+        b.addEventListener('mouseenter', () => pintar(+b.dataset.n));
+        b.addEventListener('mouseleave', () => pintar(elegidas));
+      });
+      document.getElementById('enviar').addEventListener('click', async e => {
+        const err = document.getElementById('err');
+        if (!elegidas) { err.textContent = 'Tocá las estrellas para puntuar.'; err.hidden = false; return; }
+        e.target.disabled = true; e.target.textContent = 'Enviando…';
+        try {
+          const r = await Datos.dejarResena(token, elegidas, document.getElementById('com').value);
+          gracias(elegidas, r && r.google);
+        } catch (x) { err.textContent = Datos.mensaje(x); err.hidden = false; e.target.disabled = false; e.target.textContent = 'Enviar'; }
+      });
+    }
+    iniciar();
+  })();
+  </script>
+</body>
+</html>

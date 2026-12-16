@@ -256,3 +256,9 @@ h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 
 .sellos-nota { color: var(--muted); font-size: 12px; margin-top: 12px; }
 .stamp-count strong { color: var(--gold); }
 @media (max-width: 640px) { .sellos-form { grid-template-columns: 1fr; } }
+
+/* Reseñas destacadas */
+.review-stars { color: var(--gold); letter-spacing: 2px; font-size: 16px; }
+.review-stars .apagada { color: #3a342a; }
+.reviews-prom { margin-top: 8px; color: var(--muted); }
+.reviews-prom b { color: var(--gold); }
