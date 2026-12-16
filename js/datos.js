@@ -43,6 +43,7 @@
     DEMASIADOS_TURNOS: 'Ya tenés varios turnos reservados. Si necesitás otro, escribinos por WhatsApp.',
     SERVICIO_INVALIDO: 'Ese servicio ya no está disponible.',
     SIN_ESPACIO: 'En la demo no entran más fotos. Con la base de datos real no hay este límite.',
+    SIN_LIBRERIA: 'No se pudo cargar la conexión con la base de datos. Recargá la página (Ctrl + F5).',
     FOTO: 'No pude leer esa foto. Probá con otra (JPG o PNG).',
     NO_AUTORIZADO: 'Esta cuenta no tiene permiso para entrar al panel.',
     'Invalid login credentials': 'Mail o contraseña incorrectos.',
@@ -381,7 +382,15 @@
   }
 
   const cfg = window.CHARLIE || {};
-  const real = cfg.supabaseUrl && cfg.supabaseKey && window.supabase;
+  const configurado = !!(cfg.supabaseUrl && cfg.supabaseKey);
   window.T = T;
-  window.Datos = Object.assign(real ? crearReal(cfg) : crearDemo(), { mensaje, normalizarTelefono });
+  if (configurado && !window.supabase) {
+    // Hay base de datos configurada pero no cargó la librería: mejor avisar que caer en la demo
+    const sinConexion = async () => { throw falla('SIN_LIBRERIA'); };
+    window.Datos = new Proxy({ demo: false, mensaje, normalizarTelefono, sesion: async () => null }, {
+      get: (o, k) => (k in o ? o[k] : sinConexion),
+    });
+  } else {
+    window.Datos = Object.assign(configurado ? crearReal(cfg) : crearDemo(), { mensaje, normalizarTelefono });
+  }
 })();
