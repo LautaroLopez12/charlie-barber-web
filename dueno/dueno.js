@@ -964,6 +964,7 @@
       ['reserva', 'Reserva online', 'Anticipación, intervalos, límites y tarjeta de sellos'],
     ]],
     ['Pagos', [['pagos', 'Medios de pago', 'Los que aceptás (se muestran en la web)']]],
+    ['Clientes', [['resenas', 'Reseñas', 'Lo que opinan tus clientes y cuáles se muestran en la web']]],
     ['Mensajes', [
       ['mail', 'Mails al cliente', 'Confirmación al reservar y recordatorio antes del turno'],
       ['whatsapp', 'Plantillas de WhatsApp', 'Mensajes listos para mandar'],
@@ -991,7 +992,7 @@
     window.scrollTo(0, 0);
     const cuerpo = v.querySelector('#subCuerpo');
     ({ servicios: subServicios, horario: subHorario, usuarios: subUsuarios, correos: subCorreos, atencion: subAtencion,
-      reserva: subReserva, pagos: subPagos, mail: subMail, whatsapp: subWhatsapp, cuenta: subCuenta })[sub](cuerpo);
+      reserva: subReserva, pagos: subPagos, mail: subMail, whatsapp: subWhatsapp, resenas: subResenas, cuenta: subCuenta })[sub](cuerpo);
   }
 
   async function guardarConfig(boton, cambios) {
@@ -1129,6 +1130,73 @@
       recordatorio_horas: +v.querySelector('#cfRecH').value, recordatorio_asunto: v.querySelector('#cfRecAsunto').value, recordatorio_texto: v.querySelector('#cfRecTexto').value,
       mail_remitente: v.querySelector('#cfRem').value.trim() || null, mail_remitente_nombre: v.querySelector('#cfRemNom').value.trim() || "Charlie's Studio",
     }));
+  }
+
+  // Reseñas: resumen, cuáles van a la página y cuándo se piden
+  async function subResenas(v) {
+    v.innerHTML = '<p class="vacio">Cargando…</p>';
+    let lista;
+    try { lista = await Datos.resenas(); } catch (e) { v.innerHTML = `<p class="vacio">${esc(Datos.mensaje(e))}</p>`; return; }
+    const c = st.config;
+    const auto = r => r.destacada == null && r.estrellas >= 4 && (r.comentario || '').length >= 8;
+    const enPagina = r => !r.oculta && r.comentario && (r.destacada === true || auto(r));
+    const visibles = lista.filter(r => !r.oculta);
+    const prom = visibles.length ? visibles.reduce((a, r) => a + r.estrellas, 0) / visibles.length : 0;
+    const estrellas = n => '★'.repeat(n) + `<span class="apagada">${'★'.repeat(5 - n)}</span>`;
+    let filtro = 'todas';
+    function pintar() {
+      const mostrar = filtro === 'pagina' ? lista.filter(enPagina) : filtro === 'bajas' ? lista.filter(r => r.estrellas <= 3) : lista;
+      v.innerHTML = `<div class="bloque res-top">
+          <div class="res-prom"><b>${prom ? prom.toFixed(1).replace('.', ',') : '—'}</b><span class="res-est">${estrellas(Math.round(prom))}</span><span>${visibles.length} reseña${visibles.length === 1 ? '' : 's'}</span></div>
+          <div class="res-barras">${[5, 4, 3, 2, 1].map(n => { const k = visibles.filter(r => r.estrellas === n).length; return `<div><span>${n}★</span><i><em style="width:${visibles.length ? k / visibles.length * 100 : 0}%"></em></i><b>${k}</b></div>`; }).join('')}</div>
+        </div>
+        <div class="segmented res-filtro">${[['todas', 'Todas'], ['pagina', 'En la página'], ['bajas', '3★ o menos']].map(([k, t]) => `<button data-f="${k}" class="${filtro === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="res-lista">${mostrar.map(r => `<div class="res ${r.oculta ? 'oculta' : ''}" data-id="${r.id}">
+            <div class="res-cab"><span class="res-est">${estrellas(r.estrellas)}</span><span class="muted small">${fechaCorta(r.creado)}</span></div>
+            <b>${esc(r.nombre)}</b> <span class="muted small">· ${esc(r.servicio || '')}</span>
+            ${r.comentario ? `<p>“${esc(r.comentario)}”</p>` : '<p class="muted small">Sin comentario</p>'}
+            <div class="res-acc">
+              ${r.comentario && !r.oculta ? (enPagina(r)
+                ? `<button class="btn btn-line btn-sm" data-dest="no">✓ En la página${auto(r) ? ' (automático)' : ''} · Sacar</button>`
+                : '<button class="btn btn-violet btn-sm" data-dest="si">Mostrar en la página</button>') : ''}
+              <button class="btn btn-line btn-sm" data-ocultar>${r.oculta ? 'Volver a contar' : 'Ocultar'}</button>
+            </div></div>`).join('') || '<p class="vacio">Todavía no hay reseñas. Se piden solas por mail después de cada corte.</p>'}</div>
+        <details class="bloque"><summary class="ayuda" style="cursor:pointer">⚙ Cómo y cuándo se piden</summary>
+          <label>Mandar el pedido de reseña<select id="rsMin">${[[0, 'No pedir'], [10, '10 min después del turno'], [20, '20 min después'], [30, '30 min después'], [60, '1 hora después'], [180, '3 horas después']].map(([m, t]) => `<option value="${m}" ${+c.resena_minutos === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <p class="ayuda">Solo a los turnos marcados "Vino" o cobrados, y una vez por turno. Si lo marcás más tarde, se manda en ese momento.</p>
+          <label>Link de tus reseñas de Google<input id="rsGoogle" placeholder="https://g.page/r/.../review" value="${esc(c.google_resenas_url || '')}"></label>
+          <p class="ayuda">Google no deja cargar reseñas desde otra página. Por eso, a quien pone 4 o 5 estrellas le aparece un botón para dejarla también en Google. El link lo sacás de tu Perfil de Google → "Pedir reseñas".</p>
+          <label>Asunto del mail<input id="rsAsunto" value="${esc(c.resena_asunto || '')}"></label>
+          <label>Texto del mail<textarea id="rsTexto" style="min-height:160px">${esc(c.resena_texto || '')}</textarea></label>
+          <p class="ayuda">Podés usar <code>{nombre}</code> <code>{servicio}</code> <code>{fecha}</code> y <code>{link}</code> (el link para puntuar; no lo borres).</p>
+          <label>Dirección de tu página<input id="rsSitio" value="${esc(c.sitio_url || '')}"></label>
+          <button class="btn btn-gold" id="rsGuardar">Guardar</button>
+        </details>`;
+      v.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { filtro = b.dataset.f; pintar(); }));
+      v.querySelectorAll('.res[data-id]').forEach(el => {
+        const r = lista.find(x => x.id === +el.dataset.id);
+        const d = el.querySelector('[data-dest]');
+        if (d) d.addEventListener('click', () => conBoton(d, async () => {
+          r.destacada = d.dataset.dest === 'si'; await Datos.guardarResena(r.id, { destacada: r.destacada });
+          toast(r.destacada ? 'Listo, se muestra en tu página' : 'Listo, ya no se muestra'); pintar();
+        }));
+        const o = el.querySelector('[data-ocultar]');
+        o.addEventListener('click', () => conBoton(o, async () => {
+          r.oculta = !r.oculta; await Datos.guardarResena(r.id, { oculta: r.oculta });
+          toast(r.oculta ? 'Oculta: no cuenta en el promedio ni se muestra' : 'Vuelve a contar'); subResenas(v);
+        }));
+      });
+      v.querySelector('#rsGuardar').addEventListener('click', e => {
+        const texto = v.querySelector('#rsTexto').value;
+        if (!texto.includes('{link}')) { toast('El texto tiene que tener {link}, si no el cliente no puede puntuar'); return; }
+        guardarConfig(e.target, {
+          resena_minutos: +v.querySelector('#rsMin').value, google_resenas_url: v.querySelector('#rsGoogle').value.trim() || null,
+          resena_asunto: v.querySelector('#rsAsunto').value, resena_texto: texto,
+          sitio_url: v.querySelector('#rsSitio').value.trim() || c.sitio_url,
+        });
+      });
+    }
+    pintar();
   }
 
   function subWhatsapp(v) {

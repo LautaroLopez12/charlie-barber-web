@@ -41,6 +41,10 @@ select jobname, schedule from cron.job;
 
 Tiene que aparecer `recordatorios-turnos`. Si no aparece, en Supabase andá a **Integrations → Cron → Enable** y volvé a correr el `schema.sql`. Las horas y el texto se cambian desde el panel: **Menú → Mails al cliente**.
 
+### Reseñas
+
+A los 10 minutos de terminado un turno marcado "Vino" (o cobrado), al cliente le llega un mail para puntuar de 1 a 5 estrellas (página `resena.html`). Las de 4-5 estrellas con comentario salen solas en la página principal como "Reseñas destacadas"; Charlie elige en **Menú → Reseñas**. Google no permite cargar reseñas desde afuera, así que a quien pone 4 o 5 estrellas le aparece un botón para dejarla también en Google: pegá el link de reseñas del Perfil de Google en Menú → Reseñas → Cómo y cuándo se piden. Cuando haya dominio propio, cambiá ahí también la "Dirección de tu página".
+
 ## 3. Probar
 
 1. Abrí la web, reservá un turno con tu mail. Te tiene que llegar la confirmación.

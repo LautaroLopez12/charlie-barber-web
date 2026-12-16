@@ -45,6 +45,8 @@
     FOTO: 'No pude leer esa foto. Probá con otra (JPG o PNG).',
     NO_AUTORIZADO: 'Esta cuenta no tiene permiso para entrar al panel.',
     'Invalid login credentials': 'Mail o contraseña incorrectos.',
+    RESENA_INVALIDA: 'Este link de reseña no es válido o el turno todavía no se marcó como hecho.',
+    RESENA_ESTRELLAS: 'Elegí de 1 a 5 estrellas.',
   };
   function mensaje(err) {
     const m = (err && (err.message || err.error_description)) || String(err);
@@ -85,6 +87,15 @@
       reservar: async r => ok(await sb.rpc('reservar_turno', {
         p_servicio: r.servicio_id, p_inicio: r.inicio, p_nombre: r.nombre, p_telefono: r.telefono, p_email: r.email,
       })),
+
+      // Reseñas (página pública)
+      resenasDestacadas: async () => ok(await sb.rpc('resenas_destacadas')),
+      turnoResena: async token => ok(await sb.rpc('turno_para_resena', { p_token: token })),
+      dejarResena: async (token, estrellas, comentario) =>
+        ok(await sb.rpc('dejar_resena', { p_token: token, p_estrellas: estrellas, p_comentario: comentario })),
+      // Reseñas (panel)
+      resenas: async () => ok(await sb.from('resenas').select('*').order('creado', { ascending: false }).range(0, 999)),
+      guardarResena: async (id, cambios) => ok(await sb.from('resenas').update(cambios).eq('id', id)),
 
       async sesion() { const { data } = await sb.auth.getSession(); return data.session; },
       async entrar(email, password) {
