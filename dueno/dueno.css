@@ -259,3 +259,64 @@ dialog::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(2px); }
 .cli .x.der { margin-left: auto; }
 a.opcion { text-decoration: none; color: var(--text); }
 .opcion i { flex-shrink: 0; align-self: center; }
+
+/* ---------- Control de horarios ---------- */
+.verde { color: var(--green); }
+.rojo { color: var(--red); }
+b.oro, .oro { color: var(--gold); }
+.alerta { display: inline-block; align-self: flex-start; width: fit-content; margin-top: 3px; font-size: 11.5px; font-weight: 600; color: var(--red); background: rgba(255,123,123,.1); border: 1px solid rgba(255,123,123,.25); border-radius: 999px; padding: 1px 8px; }
+.ctl-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.ctl-resumen div { background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; padding: 8px 10px; }
+.ctl-resumen span { display: block; font-size: 11.5px; color: var(--muted); }
+.ctl-resumen b { font-size: 17px; }
+.ctl-medios { margin: 0 0 10px; }
+.ctl-tabla { display: grid; gap: 6px; }
+.ctl-fila { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 4px 10px; align-items: start; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px; color: var(--text); font: inherit; }
+.ctl-hora { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.ctl-hora b { display: block; font-size: 15px; color: var(--text); }
+.ctl-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
+.ctl-info > span { color: var(--muted); }
+.ctl-info .estado { color: inherit; font-weight: 600; font-size: 12px; }
+.ctl-info .estado.confirmado { color: var(--gold); } .ctl-info .estado.asistio { color: var(--green); } .ctl-info .estado.no_asistio, .ctl-info .estado.cancelado { color: var(--red); }
+.ctl-nombre { background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-weight: 600; font-size: 15px; text-align: left; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.ctl-acc { grid-column: 1 / -1; display: grid; gap: 5px; margin-top: 6px; }
+.ctl-grupo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.ctl-grupo:last-child { grid-template-columns: 1fr auto; }
+.ctl-grupo button { border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text); border-radius: 9px; padding: 7px 4px; font-size: 12.5px; font-family: inherit; }
+.ctl-grupo button.ok.on { background: rgba(95,211,154,.15); border-color: var(--green); color: var(--green); font-weight: 600; }
+.ctl-grupo button.mal.on { background: rgba(255,123,123,.13); border-color: var(--red); color: var(--red); font-weight: 600; }
+.ctl-grupo button.pagado { border-color: var(--gold); color: var(--gold); background: var(--gold-bg); font-weight: 600; }
+.ctl-grupo button[data-mover] { padding: 7px 14px; }
+.ctl-grupo button:disabled { opacity: .5; }
+.ctl-fila.e-asistio { border-color: rgba(95,211,154,.35); }
+.ctl-fila.e-cancelado, .ctl-fila.e-no_asistio { border-style: dashed; }
+.ctl-fila.e-cancelado .ctl-nombre { text-decoration: line-through; }
+.ctl-fila.libre { background: transparent; border-style: dashed; border-color: rgba(157,107,255,.35); cursor: pointer; }
+.ctl-fila.libre b { color: var(--violet); }
+.ctl-fila.bloq { opacity: .7; background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.03) 8px 16px); }
+@media (min-width: 760px) {
+  .ctl-resumen { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ctl-fila { grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1.6fr); }
+  .ctl-acc { grid-column: auto; margin-top: 0; }
+}
+.estados.medios { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.origen.pago { color: var(--gold); }
+.sub-tit { font-family: 'Playfair Display', serif; font-weight: 600; font-size: 18px; margin: 22px 0 4px; }
+
+/* ---------- Ficha del cliente ---------- */
+.ficha { display: grid; grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 8px; }
+.ficha div { background: var(--bg-2); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.ficha b { font-size: 22px; line-height: 1.1; }
+.ficha span { font-size: 11.5px; color: var(--muted); }
+.ficha .grande { background: var(--gold-bg); border: 1px solid rgba(233,200,74,.35); }
+.ficha .grande b { font-size: 30px; color: var(--gold); font-family: 'Playfair Display', serif; }
+@media (max-width: 420px) { .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Te extrañamos ---------- */
+.ext-btn { margin: 0 0 10px; }
+.ext-btn.on { background: var(--violet); border-color: var(--violet); color: #fff; }
+.cli.ext { cursor: default; }
+.ext-info { background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; min-width: 0; display: flex; flex-direction: column; }
+.ext-cfg { margin-bottom: 10px; }
+.ext-cfg summary { cursor: pointer; color: var(--violet); font-size: 14px; }
+.cli.ext .der { color: #111; font-size: 13px; text-decoration: none; }

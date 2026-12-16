@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dueno.css?v=4">
+  <link rel="stylesheet" href="dueno.css?v=5">
 </head>
 <body>
   <!-- Login -->
@@ -49,6 +49,7 @@
             <button data-dias="1" class="on">Día</button>
             <button data-dias="3">3 días</button>
             <button data-dias="7">Semana</button>
+            <button data-dias="0">Control</button>
           </div>
         </div>
         <div id="agendaCuerpo"></div>
@@ -59,6 +60,7 @@
           <input type="search" id="buscarCliente" placeholder="Buscar por nombre, celular o mail">
           <button class="btn btn-line btn-sm" id="btnImportar">Importar</button>
         </div>
+        <button class="pill-btn ext-btn" id="btnExtranamos">💈 No vienen hace +14 días</button>
         <p class="muted small" id="clientesCuenta"></p>
         <div class="lista" id="listaClientes"></div>
       </section>
@@ -83,9 +85,9 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="../js/vendor/supabase-2.120.1.js"></script>
-  <script src="../config.js?v=4"></script>
-  <script src="../js/datos.js?v=4"></script>
-  <script src="../js/contenido.js?v=4"></script>
-  <script src="dueno.js?v=4"></script>
+  <script src="../config.js?v=5"></script>
+  <script src="../js/datos.js?v=5"></script>
+  <script src="../js/contenido.js?v=5"></script>
+  <script src="dueno.js?v=5"></script>
 </body>
 </html>
