@@ -42,6 +42,8 @@
     FALTA_NOMBRE: 'Poné tu nombre.',
     DEMASIADOS_TURNOS: 'Ya tenés varios turnos reservados. Si necesitás otro, escribinos por WhatsApp.',
     SERVICIO_INVALIDO: 'Ese servicio ya no está disponible.',
+    SIN_ESPACIO: 'En la demo no entran más fotos. Con la base de datos real no hay este límite.',
+    FOTO: 'No pude leer esa foto. Probá con otra (JPG o PNG).',
     NO_AUTORIZADO: 'Esta cuenta no tiene permiso para entrar al panel.',
     'Invalid login credentials': 'Mail o contraseña incorrectos.',
   };
@@ -52,6 +54,23 @@
     return 'Algo salió mal. Probá de nuevo o escribinos por WhatsApp.';
   }
   function falla(code) { const e = new Error(code); e.code = code; return e; }
+
+  // Achica una foto antes de subirla (las del celu pesan mucho)
+  function achicarFoto(file, lado, calidad) {
+    return new Promise((ok, mal) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, lado / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        c.toBlob(b => (b ? ok({ blob: b, dataUrl: () => c.toDataURL('image/jpeg', calidad) }) : mal(new Error('FOTO'))), 'image/jpeg', calidad);
+      };
+      img.onerror = () => mal(new Error('FOTO'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
 
   // ---------- Base real (Supabase) ----------
   function crearReal(cfg) {
@@ -64,6 +83,7 @@
       info: async () => ok(await sb.rpc('info_publica')),
       libres: async (fecha, servicio) =>
         ok(await sb.rpc('horarios_libres', { p_fecha: fecha, p_servicio: servicio })).map(r => r.inicio),
+      misSellos: async (telefono, email) => ok(await sb.rpc('mis_sellos', { p_telefono: telefono, p_email: email })),
       reservar: async r => ok(await sb.rpc('reservar_turno', {
         p_servicio: r.servicio_id, p_inicio: r.inicio, p_nombre: r.nombre, p_telefono: r.telefono, p_email: r.email,
       })),
@@ -94,6 +114,7 @@
         if (s) query = query.or(`nombre.ilike.*${s}*,telefono.ilike.*${s.replace(/\D/g, '') || s}*,email.ilike.*${s}*`);
         return ok(await query);
       },
+      cliente: async id => ok(await sb.from('clientes_resumen').select('*').eq('id', id).maybeSingle()),
       historial: async id => ok(await sb.from('turnos').select('*').eq('cliente_id', id).order('inicio', { ascending: false })),
       guardarCliente: async c => ok(await sb.from('clientes').update({
         nombre: c.nombre, telefono: normalizarTelefono(c.telefono), email: c.email || null, notas: c.notas || null,
@@ -114,8 +135,23 @@
         ok(await sb.from('horarios').delete().gte('id', 0));
         if (filas.length) ok(await sb.from('horarios').insert(filas.map(f => ({ dia: f.dia, desde: f.desde, hasta: f.hasta }))));
       },
+      duenos: async () => ok(await sb.from('duenos').select('*').order('email')),
+      guardarDueno: async d => ok(await sb.from('duenos').upsert({ email: d.email.trim().toLowerCase(), nombre: d.nombre || null, recibe_avisos: !!d.recibe_avisos })),
+      borrarDueno: async email => ok(await sb.from('duenos').delete().eq('email', email)),
+      async miEmail() { const { data } = await sb.auth.getUser(); return data.user ? data.user.email.toLowerCase() : null; },
       config: async () => ok(await sb.from('config').select('*').eq('id', 1).single()),
       guardarConfig: async c => { const { id, ...resto } = c; return ok(await sb.from('config').update(resto).eq('id', 1)); },
+      async contenido() {
+        const filas = ok(await sb.from('contenido').select('clave,valor'));
+        return Object.fromEntries(filas.map(f => [f.clave, f.valor]));
+      },
+      guardarContenido: async (clave, valor) => ok(await sb.from('contenido').upsert({ clave, valor, actualizado: new Date().toISOString() })),
+      async subirFoto(file) {
+        const { blob } = await achicarFoto(file, 1600, 0.82);
+        const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        ok(await sb.storage.from('fotos').upload(ruta, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
+        return sb.storage.from('fotos').getPublicUrl(ruta).data.publicUrl;
+      },
       async importarClientes(filas) {
         const total = { nuevos: 0, actualizados: 0, salteados: 0 };
         for (let i = 0; i < filas.length; i += 200) {
@@ -142,7 +178,7 @@
     function semilla() {
       const hoy = T.hoy();
       const base = {
-        config: { id: 1, intervalo_min: 15, anticipacion_min: 60, dias_adelante: 30, max_turnos_por_cliente: 3,
+        config: { id: 1, sellos_premio: 10, intervalo_min: 15, anticipacion_min: 60, dias_adelante: 30, max_turnos_por_cliente: 3,
           mail_remitente: '', mail_remitente_nombre: "Charlie's Studio", mail_aviso_dueno: '',
           mail_asunto: "Tu turno en Charlie's Studio: {fecha} a las {hora}",
           mail_texto: '¡Hola {nombre}!\n\nTu turno quedó reservado:\n\n{servicio}\n{fecha} a las {hora} hs\n\nTe esperamos en {direccion}.\nSi no podés venir, avisanos por WhatsApp así le damos el lugar a otro.\n\nCharlie\'s Studio',
@@ -153,7 +189,13 @@
           { id: 3, nombre: 'Perfilado de barba', descripcion: 'Contornos, máquina y navaja.', duracion_min: 20, precio: 8000, activo: true, orden: 3 },
         ],
         horarios: [], bloqueos: [], clientes: [], turnos: [],
+        duenos: [{ email: 'charlie@ejemplo.com', nombre: 'Charlie', recibe_avisos: true }, { email: 'lautaro@ejemplo.com', nombre: 'Lautaro', recibe_avisos: false }],
       };
+      base.config.plantillas_wa = [
+        { nombre: 'Recordatorio', texto: "¡Hola {nombre}! Te recuerdo tu turno en Charlie's Studio el {fecha} a las {hora} hs. ¡Te espero!" },
+        { nombre: 'Confirmar turno', texto: '¡Hola {nombre}! ¿Me confirmás que venís el {fecha} a las {hora} hs? Si no podés, avisame así le doy el lugar a otro.' },
+        { nombre: 'Te extrañamos', texto: "¡Hola {nombre}! Hace rato que no pasás por Charlie's Studio. ¿Te reservo un turno? {sellos}" },
+      ];
       let id = 1;
       for (let d = 1; d <= 6; d++) {
         base.horarios.push({ id: id++, dia: d, desde: '09:30', hasta: '12:00' }, { id: id++, dia: d, desde: '16:00', hasta: '21:00' });
@@ -209,7 +251,7 @@
       const ini = +new Date(inicio), fin = ini + s.duracion_min * 6e4;
       if (db.turnos.some(t => t.estado !== 'cancelado' && pisa(+new Date(t.inicio), +new Date(t.fin), ini, fin))) throw falla('HORARIO_OCUPADO');
       const t = { id: nuevoId('turnos'), cliente_id: cli.id, servicio_id: s.id, servicio_nombre: s.nombre, nombre_cliente: nom || cli.nombre,
-        inicio: new Date(ini).toISOString(), fin: new Date(fin).toISOString(), precio: s.precio, estado: 'confirmado', origen, notas: notas || null, creado: new Date().toISOString() };
+        inicio: new Date(ini).toISOString(), fin: new Date(fin).toISOString(), precio: s.precio, estado: 'confirmado', origen, gratis: false, notas: notas || null, creado: new Date().toISOString() };
       db.turnos.push(t);
       if (origen === 'web') {
         const cuenta = {};
@@ -220,10 +262,19 @@
       return t;
     }
     const conCliente = t => ({ ...t, cliente: db.clientes.find(c => c.id === t.cliente_id) || null });
+    // Igual que sellos_cliente() en la base de datos
+    function sellosTotal(cliId) {
+      const ts = db.turnos.filter(t => t.cliente_id === cliId && ['confirmado', 'asistio'].includes(t.estado));
+      return Math.max(0, ts.filter(t => !t.gratis).length - (db.config.sellos_premio || 10) * ts.filter(t => t.gratis).length);
+    }
+    function sellosDe(cliId) {
+      const p = db.config.sellos_premio || 10, n = sellosTotal(cliId);
+      return { sellos: n % p, gratis_disponibles: Math.floor(n / p), premio: p };
+    }
     const resumen = c => {
       const ts = db.turnos.filter(t => t.cliente_id === c.id);
       const vivos = ts.filter(t => t.estado !== 'cancelado').map(t => t.inicio).sort();
-      return { ...c, turnos: ts.filter(t => ['confirmado', 'asistio'].includes(t.estado)).length, ultimo_turno: vivos[vivos.length - 1] || null };
+      return { ...c, turnos: ts.filter(t => ['confirmado', 'asistio'].includes(t.estado)).length, ultimo_turno: vivos[vivos.length - 1] || null, sellos_total: sellosTotal(c.id) };
     };
 
     return {
@@ -244,7 +295,15 @@
         const cli = db.clientes.find(c => c.telefono === tel);
         if (cli && db.turnos.filter(t => t.cliente_id === cli.id && t.estado === 'confirmado' && +new Date(t.inicio) > Date.now()).length >= db.config.max_turnos_por_cliente) throw falla('DEMASIADOS_TURNOS');
         const t = crearTurno(r, 'web');
-        return { id: t.id, inicio: t.inicio, fin: t.fin, servicio: t.servicio_nombre, nombre: t.nombre_cliente };
+        return { id: t.id, inicio: t.inicio, fin: t.fin, servicio: t.servicio_nombre, nombre: t.nombre_cliente, sellos: sellosDe(t.cliente_id) };
+      },
+      async misSellos(telefono, email) {
+        await espera();
+        const tel = normalizarTelefono(telefono), mail = String(email || '').trim().toLowerCase();
+        const c = db.clientes.find(x => x.telefono === tel && (x.email || '').toLowerCase() === mail);
+        if (!c) return null;
+        const s = sellosDe(c.id);
+        return { nombre: c.nombre.split(' ')[0], sellos: s.sellos, gratis: s.gratis_disponibles, premio: s.premio };
       },
 
       sesion: async () => (sessionStorage.getItem('charlie-demo-sesion') ? { demo: true } : null),
@@ -268,6 +327,7 @@
         return espera(copia(db.clientes.filter(c => !s || c.nombre.toLowerCase().includes(s) || (c.email || '').includes(s) || (dig && (c.telefono || '').includes(dig)))
           .map(resumen).sort((a, b) => a.nombre.localeCompare(b.nombre))));
       },
+      cliente: async id => { const c = db.clientes.find(x => x.id === id); return espera(c ? copia(resumen(c)) : null); },
       historial: async id => espera(copia(db.turnos.filter(t => t.cliente_id === id).sort((a, b) => b.inicio.localeCompare(a.inicio)))),
       async guardarCliente(c) {
         const x = db.clientes.find(y => y.id === c.id);
@@ -283,8 +343,26 @@
       },
       horarios: async () => espera(copia(db.horarios.sort((a, b) => a.dia - b.dia || a.desde.localeCompare(b.desde)))),
       async guardarHorarios(filas) { db.horarios = filas.map((f, i) => ({ id: i + 1, dia: f.dia, desde: f.desde, hasta: f.hasta })); guardar(); return espera(); },
+      duenos: async () => espera(copia(db.duenos || [])),
+      async guardarDueno(d) {
+        db.duenos = db.duenos || [];
+        const email = d.email.trim().toLowerCase(), x = db.duenos.find(y => y.email === email);
+        const fila = { email, nombre: d.nombre || null, recibe_avisos: !!d.recibe_avisos };
+        if (x) Object.assign(x, fila); else db.duenos.push(fila);
+        guardar(); return espera();
+      },
+      async borrarDueno(email) { db.duenos = (db.duenos || []).filter(d => d.email !== email); guardar(); return espera(); },
+      miEmail: async () => 'charlie@ejemplo.com',
       config: async () => espera(copia(db.config)),
       async guardarConfig(c) { Object.assign(db.config, c); guardar(); return espera(); },
+      contenido: async () => espera(copia(db.contenido || {})),
+      async guardarContenido(clave, valor) {
+        db.contenido = db.contenido || {}; db.contenido[clave] = valor;
+        try { localStorage.setItem(CLAVE, JSON.stringify(db)); } catch (e) { delete db.contenido[clave]; throw falla('SIN_ESPACIO'); }
+        return espera();
+      },
+      // En la demo la foto queda chiquita dentro del navegador
+      subirFoto: async file => (await achicarFoto(file, 700, 0.7)).dataUrl(),
       async importarClientes(filas) {
         const r = { nuevos: 0, actualizados: 0, salteados: 0 };
         filas.forEach(f => {

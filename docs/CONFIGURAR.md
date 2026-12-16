@@ -6,13 +6,14 @@ Mientras `config.js` esté vacío, la web y el panel funcionan en **modo demo**:
 
 1. Entrá a <https://supabase.com> y tocá **Start your project**. Podés entrar con tu cuenta de GitHub.
 2. **New project**. Nombre: `charlie-studio`. Región: **South America (São Paulo)**. Inventá una contraseña de base de datos y guardala (no la vas a usar seguido).
-3. Cuando termine de crearse, andá a **SQL Editor → New query**, pegá todo el archivo [`supabase/schema.sql`](../supabase/schema.sql) y tocá **Run**. Tiene que decir *Success*.
+3. Cuando termine de crearse, andá a **SQL Editor → New query**, pegá todo el archivo [`supabase/schema.sql`](../supabase/schema.sql) y tocá **Run**. Tiene que decir *Success*. Esto también crea la carpeta `fotos` donde se guardan las fotos que Charlie sube desde **Mi página**.
 4. Crear el usuario de Charlie: **Authentication → Users → Add user → Create new user**. Poné el mail y una contraseña para Charlie, y tildá **Auto Confirm User**.
 5. Darle permiso de dueño: volvé al **SQL Editor** y corré (con su mail):
    ```sql
-   insert into duenos (email) values ('mail-de-charlie@gmail.com');
+   insert into duenos (email, nombre, recibe_avisos) values ('mail-de-charlie@gmail.com', 'Charlie', true);
+   insert into duenos (email, nombre, recibe_avisos) values ('tu-mail@gmail.com', 'Lautaro', false);
    ```
-   Si vos también querés entrar al panel, creá tu usuario igual y agregá tu mail con la misma línea.
+   La segunda línea es para vos: entrás como admin a todo, pero sin recibir los avisos de cada reserva. Se cambia cuando quieras en **Menú → Correos al equipo**. Más adelante, para sumar a otra persona: **Menú → Usuarios y permisos** y le creás la contraseña como en el paso 4.
 6. Cerrar el registro público: **Authentication → Sign In / Providers** y apagá **Allow new users to sign up**. (Los clientes no necesitan cuenta; solo Charlie entra con contraseña.)
 7. Copiá los datos de conexión: **Project Settings → API Keys**. Necesitás la **Project URL** y la **Publishable key** (o *anon key*). Pegalos en `config.js`, o pasámelos y los pongo yo. Son públicos, no pasa nada si quedan en GitHub.
 
@@ -24,8 +25,7 @@ Mientras `config.js` esté vacío, la web y el panel funcionan en **modo demo**:
 4. En el **SQL Editor de Supabase** corré, con tus datos:
    ```sql
    select vault.create_secret('xkeysib-LA-CLAVE-QUE-COPIASTE', 'brevo_api_key');
-   update config set mail_remitente = 'el-mail-verificado@gmail.com',
-                     mail_aviso_dueno = 'mail-de-charlie@gmail.com';  -- opcional: aviso de cada turno
+   update config set mail_remitente = 'el-mail-verificado@gmail.com';
    ```
    La clave queda guardada encriptada en la base, nunca en la web.
 
@@ -46,3 +46,13 @@ Cuando Charlie compre el dominio `.com.ar`, conviene verificarlo en Brevo (Sende
 ## Importar los clientes de AgendaPro
 
 En AgendaPro (versión web): **Clientes → Base de clientes → Reestablecer → Acciones → Descargar este listado de clientes**. Después, en el panel: **Clientes → Importar** y subís ese archivo. Detecta solas las columnas de nombre, celular y mail, y no duplica a nadie que ya exista.
+
+## Tarjeta de sellos
+
+Se calcula sola con los turnos, nadie la carga a mano:
+
+- Cada turno reservado (o cargado por Charlie) suma un sello.
+- Si Charlie lo marca como **No vino** o **Cancelado**, ese sello se descuenta.
+- Al llegar a 10 (se cambia en Ajustes), en el turno siguiente aparece el botón **Usar su corte gratis**: ese turno queda en $0 y la tarjeta vuelve a empezar.
+- El cliente ve su tarjeta en la web (sección Club) poniendo su celular y su mail, y también en el mail de confirmación (`{sellos}` en el texto). No la puede modificar.
+- En la agenda del día, el botón **Marcar como cumplidos** pone "Asistió" a todos los turnos que ya pasaron; después Charlie solo corrige al que no vino.

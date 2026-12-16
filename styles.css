@@ -59,6 +59,8 @@ em { font-style: italic; color: var(--gold); }
 .nav a { font-family: var(--label); text-decoration: none; font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); transition: color .2s; }
 .nav a:hover { color: var(--gold); }
 .nav a.nav-cta { color: #111; }
+.nav a.nav-ingresar { display: inline-flex; align-items: center; gap: 6px; color: var(--violet); }
+.nav a.nav-ingresar:hover { color: #c4a5ff; }
 .menu-toggle { display: none; background: none; border: 0; cursor: pointer; padding: 8px; }
 .menu-toggle span { display: block; width: 22px; height: 2px; background: var(--gold); margin: 5px 0; transition: .25s; }
 
@@ -259,3 +261,11 @@ h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 
 .booking { grid-template-columns: minmax(0, 1fr); }
 .booking > * { min-width: 0; }
 .booking { box-shadow: 0 30px 80px -40px rgba(91, 43, 181, .55); }
+
+/* Tarjeta de sellos real */
+.sellos-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+.sellos-form input { background: var(--bg-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 12px; font: 14px var(--sans); min-width: 0; }
+.sellos-form input:focus { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
+.sellos-nota { color: var(--muted); font-size: 12px; margin-top: 12px; }
+.stamp-count strong { color: var(--gold); }
+@media (max-width: 640px) { .sellos-form { grid-template-columns: 1fr; } }
