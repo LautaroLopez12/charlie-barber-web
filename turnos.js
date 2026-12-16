@@ -35,6 +35,21 @@
     }));
   }
 
+  // Tarjetas de la sección Servicios, con los precios reales
+  function armarTarjetas() {
+    const cont = $('serviciosLista');
+    if (!cont) return;
+    const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const dur = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`;
+    cont.innerHTML = info.servicios.map(s => `<article class="card">
+        <h3>${esc(s.nombre)}</h3>
+        <p>${esc(s.descripcion || '')}</p>
+        <div class="card-foot"><span>${dur(s.duracion_min)}</span><strong>${T.plata(s.precio)}</strong></div>
+        <a href="#turnos" class="btn btn-line" data-servicio-id="${s.id}">Reservar</a>
+      </article>`).join('');
+    cont.querySelectorAll('[data-servicio-id]').forEach(a => a.addEventListener('click', () => elegirServicio(+a.dataset.servicioId)));
+  }
+
   function armarDias() {
     daysEl.innerHTML = '';
     let f = info.hoy, puestos = 0;
@@ -122,6 +137,7 @@
       info = await Datos.info();
       if (!info.servicios.length) { chipsEl.innerHTML = '<span class="cargando">Pronto vas a poder reservar acá.</span>'; return; }
       armarServicios();
+      armarTarjetas();
       armarDias();
       const primerDia = daysEl.querySelector('.day');
       if (primerDia) { estado.fecha = primerDia.dataset.fecha; primerDia.classList.add('active'); }

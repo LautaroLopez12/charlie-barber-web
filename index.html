@@ -42,14 +42,14 @@
       <div class="hero-bg" aria-hidden="true"></div>
       <div class="hero-inner">
         <img class="hero-logo" src="assets/logo.png" alt="" width="150" height="166">
-        <p class="pill">★ 4.8 en Google · 24 opiniones</p>
-        <h1>Tu cabello es tu <em>carta de presentación</em></h1>
-        <p class="lead">Barbería profesional en Corrientes Capital. Cortes, barba y asesoramiento de estilo, con turno online en dos minutos.</p>
+        <p class="pill" data-c="hero_pill">★ 4.8 en Google · 24 opiniones</p>
+        <h1 data-c="hero_titulo">Tu cabello es tu <em>carta de presentación</em></h1>
+        <p class="lead" data-c="hero_texto">Barbería profesional en Corrientes Capital. Cortes, barba y asesoramiento de estilo, con turno online en dos minutos.</p>
         <div class="hero-actions">
           <a href="#turnos" class="btn btn-gold">Reservar un turno</a>
           <a href="https://wa.me/5493425418342" target="_blank" rel="noopener" class="btn btn-ghost">Hablar por WhatsApp</a>
         </div>
-        <p class="hero-meta">Belgrano 1937, Corrientes · Lun a Sáb 9:30 a 12 y 16 a 21 hs</p>
+        <p class="hero-meta"><span data-c="direccion">Belgrano 1937, Corrientes</span> · <span data-c="horario_corto">Lun a Sáb 9:30 a 12 y 16 a 21 hs</span></p>
       </div>
     </section>
 
@@ -63,20 +63,20 @@
     <!-- SOBRE CHARLIE -->
     <section class="section about" id="sobre">
       <div class="about-photo">
-        <img src="https://www.charliesstudio.com.ar/assets/img-18-DjJq_eN_.webp" alt="Charlie trabajando en su barbería" loading="lazy">
+        <img data-c-img="foto_charlie" src="https://www.charliesstudio.com.ar/assets/img-18-DjJq_eN_.webp" alt="Charlie trabajando en su barbería" loading="lazy">
       </div>
       <div class="about-text">
         <p class="eyebrow">Sobre Charlie</p>
-        <h2>Quién está detrás de la <em>tijera</em></h2>
-        <p>Acá va la historia de Charlie contada por él: cómo arrancó, dónde aprendió, qué lo diferencia y por qué cada corte arranca con una charla. <span class="placeholder">[Texto a completar con Charlie en la reunión, aunque sean 5 líneas]</span></p>
-        <ul class="checks">
+        <h2 data-c="sobre_titulo">Quién está detrás de la <em>tijera</em></h2>
+        <p data-c="sobre_texto">Acá va la historia de Charlie contada por él: cómo arrancó, dónde aprendió, qué lo diferencia y por qué cada corte arranca con una charla. <span class="placeholder">[Texto a completar con Charlie en la reunión, aunque sean 5 líneas]</span></p>
+        <ul class="checks" data-c-lista="sobre_puntos">
           <li>Asesoramiento de estilo personalizado</li>
           <li>Atención cercana y ambiente relajado</li>
           <li>Perfilado de cejas, cortesía de la casa</li>
         </ul>
         <div class="leroy">
-          <img src="https://www.charliesstudio.com.ar/assets/leroy-BEM8AP1h.webp" alt="Leroy, el perro recepcionista" loading="lazy">
-          <p><strong>Y Leroy</strong>, el recepcionista. Cobra peaje en caricias. No le des bizcochitos.</p>
+          <img data-c-img="foto_leroy" src="https://www.charliesstudio.com.ar/assets/leroy-BEM8AP1h.webp" alt="Leroy, el perro recepcionista" loading="lazy">
+          <p data-c="leroy_texto"><strong>Y Leroy</strong>, el recepcionista. Cobra peaje en caricias. No le des bizcochitos.</p>
         </div>
       </div>
     </section>
@@ -87,7 +87,7 @@
         <p class="eyebrow">Servicios</p>
         <h2>Elegí tu servicio y <em>reservá al toque</em></h2>
       </div>
-      <div class="cards services">
+      <div class="cards services" id="serviciosLista">
         <article class="card">
           <h3>Corte + perfilado de cejas</h3>
           <p>Corte a medida con lavado, terminaciones prolijas y cejas incluidas.</p>
@@ -108,8 +108,7 @@
           <a href="#turnos" class="btn btn-line" data-service="Perfilado de barba">Reservar</a>
         </article>
       </div>
-      <p class="note">Precios y duraciones tomados de la web actual. Se confirman en la reunión.</p>
-    </section>
+          </section>
 
     <!-- TURNOS -->
     <section class="section booking-section" id="turnos">
@@ -236,7 +235,7 @@
         <p class="eyebrow">Galería</p>
         <h2>Nuestro <em>trabajo</em></h2>
       </div>
-      <div class="gallery">
+      <div class="gallery" data-c-galeria>
         <img src="https://www.charliesstudio.com.ar/assets/gal-1-0J9QFjG8.webp" alt="Mullet texturizado con fade" loading="lazy">
         <img src="https://www.charliesstudio.com.ar/assets/gal-2-gtPYXH8-.webp" alt="Corte con flequillo y degradado bajo" loading="lazy">
         <img src="https://www.charliesstudio.com.ar/assets/gal-4-_V-NpWzj.webp" alt="Corte rizado con degradado lateral" loading="lazy">
@@ -245,7 +244,7 @@
         <img src="https://www.charliesstudio.com.ar/assets/gal-8-YPYAXxHt.webp" alt="Corte rizado con puntas decoloradas" loading="lazy">
       </div>
       <div class="center">
-        <a href="https://www.instagram.com/charlie.barberr" target="_blank" rel="noopener" class="btn btn-ghost">Ver más en Instagram</a>
+        <a data-c-instagram href="https://www.instagram.com/charlie.barberr" target="_blank" rel="noopener" class="btn btn-ghost">Ver más en Instagram</a>
       </div>
     </section>
 
@@ -268,10 +267,10 @@
         <p class="eyebrow">Ubicación y contacto</p>
         <h2>Te esperamos en <em>Corrientes</em></h2>
         <dl>
-          <dt>Dirección</dt><dd>Belgrano 1937, Corrientes Capital</dd>
-          <dt>Horarios</dt><dd>Lunes a sábado: 9:30 a 12 y 16 a 21 hs<br>Domingo: cerrado</dd>
+          <dt>Dirección</dt><dd data-c="direccion">Belgrano 1937, Corrientes Capital</dd>
+          <dt>Horarios</dt><dd data-c="horario_largo">Lunes a sábado: 9:30 a 12 y 16 a 21 hs<br>Domingo: cerrado</dd>
           <dt>WhatsApp</dt><dd><a href="https://wa.me/5493425418342" target="_blank" rel="noopener">+54 9 3425 41-8342</a></dd>
-          <dt>Instagram</dt><dd><a href="https://www.instagram.com/charlie.barberr" target="_blank" rel="noopener">@charlie.barberr</a></dd>
+          <dt>Instagram</dt><dd><a data-c-instagram="texto" href="https://www.instagram.com/charlie.barberr" target="_blank" rel="noopener">@charlie.barberr</a></dd>
         </dl>
         <div class="hero-actions left">
           <a href="#turnos" class="btn btn-gold">Reservar turno</a>
@@ -297,6 +296,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="js/datos.js"></script>
+  <script src="js/contenido.js"></script>
   <script src="script.js"></script>
   <script src="turnos.js"></script>
 </body>

@@ -32,3 +32,6 @@ document.getElementById('addStamp').addEventListener('click', () => {
   renderStamps();
 });
 renderStamps();
+
+// ---- Textos y fotos que Charlie edita desde su panel ----
+if (window.Datos && window.Contenido) Datos.contenido().then(Contenido.aplicar).catch(() => {});

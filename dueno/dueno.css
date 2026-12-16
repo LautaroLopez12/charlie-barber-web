@@ -60,8 +60,8 @@ label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
 .badge-demo { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #fff; background: var(--violet-deep); padding: 3px 8px; border-radius: 99px; }
 main { max-width: 1100px; margin: 0 auto; padding: 14px 14px 0; }
 
-.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 30; width: min(520px, calc(100% - 20px)); height: var(--tabs-h); display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(24,21,15,.96); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.5); padding: 6px; }
-.tabs button { background: none; border: 0; border-radius: 18px; display: grid; place-items: center; gap: 2px; font-size: 12px; color: var(--muted); }
+.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 30; width: min(560px, calc(100% - 16px)); height: var(--tabs-h); display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(24,21,15,.96); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.5); padding: 6px; }
+.tabs button { background: none; border: 0; border-radius: 18px; display: grid; place-items: center; gap: 2px; font-size: 11.5px; white-space: nowrap; color: var(--muted); }
 .tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tabs button.on { color: var(--gold); background: var(--gold-bg); }
 
@@ -220,3 +220,17 @@ dialog::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(2px); }
   .agenda-bar { gap: 8px; }
   .nav-fecha input { width: 132px; }
 }
+
+/* Mi página */
+.foto-edit { display: flex; gap: 14px; align-items: center; }
+.foto-edit img { width: 92px; height: 112px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); }
+.foto-edit.redonda img { width: 72px; height: 72px; border-radius: 50%; }
+.subir { position: relative; overflow: hidden; }
+.subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.galeria-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.galeria-edit figure { position: relative; }
+.galeria-edit img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 10px; display: block; }
+.galeria-edit .quitar { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.75); color: #fff; font-size: 14px; }
+.galeria-edit .mover { position: absolute; bottom: 4px; left: 4px; display: flex; gap: 4px; }
+.galeria-edit .mover button { width: 26px; height: 26px; border-radius: 8px; border: 0; background: rgba(0,0,0,.7); color: #fff; font-size: 13px; }
+.ver-pagina { display: flex; justify-content: space-between; align-items: center; gap: 10px; }

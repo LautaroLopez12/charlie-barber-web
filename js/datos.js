@@ -42,6 +42,8 @@
     FALTA_NOMBRE: 'Poné tu nombre.',
     DEMASIADOS_TURNOS: 'Ya tenés varios turnos reservados. Si necesitás otro, escribinos por WhatsApp.',
     SERVICIO_INVALIDO: 'Ese servicio ya no está disponible.',
+    SIN_ESPACIO: 'En la demo no entran más fotos. Con la base de datos real no hay este límite.',
+    FOTO: 'No pude leer esa foto. Probá con otra (JPG o PNG).',
     NO_AUTORIZADO: 'Esta cuenta no tiene permiso para entrar al panel.',
     'Invalid login credentials': 'Mail o contraseña incorrectos.',
   };
@@ -52,6 +54,23 @@
     return 'Algo salió mal. Probá de nuevo o escribinos por WhatsApp.';
   }
   function falla(code) { const e = new Error(code); e.code = code; return e; }
+
+  // Achica una foto antes de subirla (las del celu pesan mucho)
+  function achicarFoto(file, lado, calidad) {
+    return new Promise((ok, mal) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, lado / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        c.toBlob(b => (b ? ok({ blob: b, dataUrl: () => c.toDataURL('image/jpeg', calidad) }) : mal(new Error('FOTO'))), 'image/jpeg', calidad);
+      };
+      img.onerror = () => mal(new Error('FOTO'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
 
   // ---------- Base real (Supabase) ----------
   function crearReal(cfg) {
@@ -116,6 +135,17 @@
       },
       config: async () => ok(await sb.from('config').select('*').eq('id', 1).single()),
       guardarConfig: async c => { const { id, ...resto } = c; return ok(await sb.from('config').update(resto).eq('id', 1)); },
+      async contenido() {
+        const filas = ok(await sb.from('contenido').select('clave,valor'));
+        return Object.fromEntries(filas.map(f => [f.clave, f.valor]));
+      },
+      guardarContenido: async (clave, valor) => ok(await sb.from('contenido').upsert({ clave, valor, actualizado: new Date().toISOString() })),
+      async subirFoto(file) {
+        const { blob } = await achicarFoto(file, 1600, 0.82);
+        const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        ok(await sb.storage.from('fotos').upload(ruta, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
+        return sb.storage.from('fotos').getPublicUrl(ruta).data.publicUrl;
+      },
       async importarClientes(filas) {
         const total = { nuevos: 0, actualizados: 0, salteados: 0 };
         for (let i = 0; i < filas.length; i += 200) {
@@ -285,6 +315,14 @@
       async guardarHorarios(filas) { db.horarios = filas.map((f, i) => ({ id: i + 1, dia: f.dia, desde: f.desde, hasta: f.hasta })); guardar(); return espera(); },
       config: async () => espera(copia(db.config)),
       async guardarConfig(c) { Object.assign(db.config, c); guardar(); return espera(); },
+      contenido: async () => espera(copia(db.contenido || {})),
+      async guardarContenido(clave, valor) {
+        db.contenido = db.contenido || {}; db.contenido[clave] = valor;
+        try { localStorage.setItem(CLAVE, JSON.stringify(db)); } catch (e) { delete db.contenido[clave]; throw falla('SIN_ESPACIO'); }
+        return espera();
+      },
+      // En la demo la foto queda chiquita dentro del navegador
+      subirFoto: async file => (await achicarFoto(file, 700, 0.7)).dataUrl(),
       async importarClientes(filas) {
         const r = { nuevos: 0, actualizados: 0, salteados: 0 };
         filas.forEach(f => {

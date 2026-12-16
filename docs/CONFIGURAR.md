@@ -6,7 +6,7 @@ Mientras `config.js` esté vacío, la web y el panel funcionan en **modo demo**:
 
 1. Entrá a <https://supabase.com> y tocá **Start your project**. Podés entrar con tu cuenta de GitHub.
 2. **New project**. Nombre: `charlie-studio`. Región: **South America (São Paulo)**. Inventá una contraseña de base de datos y guardala (no la vas a usar seguido).
-3. Cuando termine de crearse, andá a **SQL Editor → New query**, pegá todo el archivo [`supabase/schema.sql`](../supabase/schema.sql) y tocá **Run**. Tiene que decir *Success*.
+3. Cuando termine de crearse, andá a **SQL Editor → New query**, pegá todo el archivo [`supabase/schema.sql`](../supabase/schema.sql) y tocá **Run**. Tiene que decir *Success*. Esto también crea la carpeta `fotos` donde se guardan las fotos que Charlie sube desde **Mi página**.
 4. Crear el usuario de Charlie: **Authentication → Users → Add user → Create new user**. Poné el mail y una contraseña para Charlie, y tildá **Auto Confirm User**.
 5. Darle permiso de dueño: volvé al **SQL Editor** y corré (con su mail):
    ```sql

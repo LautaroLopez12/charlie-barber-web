@@ -92,6 +92,13 @@ create table if not exists public.turnos (
 create index if not exists turnos_inicio_idx on public.turnos (inicio);
 create index if not exists turnos_cliente_idx on public.turnos (cliente_id);
 
+-- Textos y fotos de la página que Charlie edita desde el panel ("Mi página")
+create table if not exists public.contenido (
+  clave text primary key,
+  valor jsonb not null,
+  actualizado timestamptz not null default now()
+);
+
 -- Mails que pueden entrar al panel del dueño
 create table if not exists public.duenos (
   email text primary key
@@ -461,12 +468,31 @@ create trigger turnos_mail after insert on public.turnos
 do $$
 declare tabla text;
 begin
-  foreach tabla in array array['config','servicios','horarios','bloqueos','clientes','turnos','duenos'] loop
+  foreach tabla in array array['config','servicios','horarios','bloqueos','clientes','turnos','duenos','contenido'] loop
     execute format('alter table public.%I enable row level security', tabla);
     execute format('drop policy if exists dueno_todo on public.%I', tabla);
     execute format('create policy dueno_todo on public.%I for all to authenticated using (public.es_dueno()) with check (public.es_dueno())', tabla);
   end loop;
 end $$;
+
+-- La página pública puede leer los textos y fotos
+drop policy if exists publico_lee on public.contenido;
+create policy publico_lee on public.contenido for select to anon, authenticated using (true);
+grant select on public.contenido to anon;
+
+-- Carpeta de fotos (pública para ver, solo el dueño sube o borra)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotos', 'fotos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+drop policy if exists fotos_dueno_sube on storage.objects;
+create policy fotos_dueno_sube on storage.objects for insert to authenticated
+  with check (bucket_id = 'fotos' and public.es_dueno());
+drop policy if exists fotos_dueno_cambia on storage.objects;
+create policy fotos_dueno_cambia on storage.objects for update to authenticated
+  using (bucket_id = 'fotos' and public.es_dueno());
+drop policy if exists fotos_dueno_borra on storage.objects;
+create policy fotos_dueno_borra on storage.objects for delete to authenticated
+  using (bucket_id = 'fotos' and public.es_dueno());
 
 revoke all on function public._mail_turno() from public, anon, authenticated;
 revoke all on function public.cargar_turno(bigint, timestamptz, bigint, text, text, text, text) from public, anon;

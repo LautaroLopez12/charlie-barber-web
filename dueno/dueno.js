@@ -64,7 +64,7 @@
   }
 
   // ---------- navegación ----------
-  const TITULOS = { inicio: 'Inicio', agenda: 'Mi agenda', clientes: 'Clientes', ajustes: 'Ajustes' };
+  const TITULOS = { inicio: 'Inicio', agenda: 'Mi agenda', clientes: 'Clientes', pagina: 'Mi página', ajustes: 'Ajustes' };
   function ir(vista) {
     if (!TITULOS[vista]) vista = 'agenda';
     st.vista = vista;
@@ -73,7 +73,7 @@
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.vista === vista));
     $('titulo').textContent = TITULOS[vista];
     $('fab').hidden = !['agenda', 'inicio', 'clientes'].includes(vista);
-    ({ inicio: verInicio, agenda: verAgenda, clientes: verClientes, ajustes: verAjustes })[vista]();
+    ({ inicio: verInicio, agenda: verAgenda, clientes: verClientes, pagina: verPagina, ajustes: verAjustes })[vista]();
   }
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => ir(b.dataset.vista)));
 
@@ -568,6 +568,102 @@
       telefono: cTel ? String(f[cTel] || '') : '', email: cMail ? String(f[cMail] || '').trim() : '', notas: cNotas ? String(f[cNotas] || '') : '',
     })).filter(c => c.nombre);
     return { filas: out, mapa };
+  }
+
+
+  // ---------- MI PÁGINA (lo que ven los clientes) ----------
+  async function verPagina() {
+    const v = $('v-pagina');
+    v.innerHTML = '<p class="vacio">Cargando…</p>';
+    let guardado;
+    try { guardado = await Datos.contenido(); } catch (e) { v.innerHTML = `<p class="vacio">${esc(Datos.mensaje(e))}</p>`; return; }
+    const c = { ...CONTENIDO_BASE, ...guardado };
+    let galeria = Array.isArray(c.galeria) ? [...c.galeria] : [];
+    const campo = (clave, etiqueta, tipo = 'input', ayuda = '') => tipo === 'area'
+      ? `<label>${etiqueta}<textarea data-clave="${clave}">${esc(c[clave])}</textarea>${ayuda ? `<span class="ayuda">${ayuda}</span>` : ''}</label>`
+      : `<label>${etiqueta}<input data-clave="${clave}" value="${esc(c[clave])}">${ayuda ? `<span class="ayuda">${ayuda}</span>` : ''}</label>`;
+    const foto = (clave, etiqueta, redonda) => `<div class="foto-edit ${redonda ? 'redonda' : ''}"><img src="${esc(Contenido.urlSegura(c[clave]))}" alt="" data-prev="${clave}">
+      <div><b>${etiqueta}</b><br><span class="btn btn-line btn-sm subir" style="margin-top:8px">Cambiar foto<input type="file" accept="image/*" data-foto="${clave}"></span></div></div>`;
+
+    v.innerHTML = `
+      <div class="bloque ver-pagina"><div><b>Esto es lo que ven tus clientes</b><br><span class="ayuda">Lo que pongas entre *asteriscos* sale en dorado. Los servicios y precios se cambian en Ajustes.</span></div>
+        <a class="btn btn-gold btn-sm" href="../" target="_blank" rel="noopener">Ver mi página</a></div>
+      <div class="bloque" data-seccion><h2>Portada</h2>
+        ${campo('hero_titulo', 'Título grande')}
+        ${campo('hero_texto', 'Texto de abajo', 'area')}
+        ${campo('hero_pill', 'Cartelito de arriba', 'input', 'Ej: tus estrellas en Google')}
+        <button class="btn btn-gold" data-guardar>Guardar portada</button></div>
+      <div class="bloque" data-seccion><h2>Sobre vos</h2>
+        ${foto('foto_charlie', 'Tu foto')}
+        ${campo('sobre_titulo', 'Título')}
+        ${campo('sobre_texto', 'Tu historia', 'area')}
+        ${campo('sobre_puntos', 'Puntos destacados', 'area', 'Uno por renglón')}
+        ${foto('foto_leroy', 'Foto de Leroy', true)}
+        ${campo('leroy_texto', 'Texto de Leroy', 'area')}
+        <button class="btn btn-gold" data-guardar>Guardar</button></div>
+      <div class="bloque"><h2>Galería</h2>
+        <p class="ayuda">Tus trabajos. Las flechas cambian el orden.</p>
+        <div class="galeria-edit" id="galEdit"></div>
+        <span class="btn btn-violet subir">+ Agregar fotos<input type="file" accept="image/*" multiple id="galSubir"></span></div>
+      <div class="bloque" data-seccion><h2>Contacto</h2>
+        ${campo('direccion', 'Dirección')}
+        ${campo('horario_corto', 'Horario (corto, va en la portada)')}
+        ${campo('horario_largo', 'Horario (completo, va en contacto)', 'area')}
+        ${campo('instagram', 'Instagram', 'input', 'Solo el usuario, sin @')}
+        <button class="btn btn-gold" data-guardar>Guardar contacto</button></div>`;
+
+    v.querySelectorAll('[data-guardar]').forEach(b => b.addEventListener('click', () => conBoton(b, async () => {
+      for (const el of b.closest('[data-seccion]').querySelectorAll('[data-clave]')) {
+        const val = el.value.trim();
+        if (val !== String(c[el.dataset.clave] ?? '')) { await Datos.guardarContenido(el.dataset.clave, val); c[el.dataset.clave] = val; }
+      }
+      toast('Listo, ya se ve en tu página');
+    })));
+
+    v.querySelectorAll('[data-foto]').forEach(inp => inp.addEventListener('change', async () => {
+      const f = inp.files[0]; if (!f) return;
+      const caja = inp.parentElement; caja.firstChild.textContent = 'Subiendo…';
+      try {
+        const url = await Datos.subirFoto(f);
+        await Datos.guardarContenido(inp.dataset.foto, url);
+        v.querySelector(`[data-prev="${inp.dataset.foto}"]`).src = url;
+        toast('Foto cambiada');
+      } catch (e) { toast(Datos.mensaje(e)); }
+      caja.firstChild.textContent = 'Cambiar foto'; inp.value = '';
+    }));
+
+    const gal = v.querySelector('#galEdit');
+    const guardarGaleria = async () => { await Datos.guardarContenido('galeria', galeria); };
+    function pintarGaleria() {
+      gal.innerHTML = galeria.map((u, i) => `<figure><img src="${esc(Contenido.urlSegura(u))}" alt="">
+        <button class="quitar" data-i="${i}" aria-label="Quitar">✕</button>
+        <div class="mover">${i > 0 ? `<button data-izq="${i}" aria-label="Antes">‹</button>` : ''}${i < galeria.length - 1 ? `<button data-der="${i}" aria-label="Después">›</button>` : ''}</div></figure>`).join('')
+        || '<p class="muted small">No hay fotos. Agregá algunas.</p>';
+      const cambiar = async fn => { const antes = [...galeria]; fn(); pintarGaleria(); try { await guardarGaleria(); } catch (e) { galeria = antes; pintarGaleria(); toast(Datos.mensaje(e)); } };
+      gal.querySelectorAll('.quitar').forEach(b => b.addEventListener('click', () => {
+        if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '?'; b.title = 'Tocá de nuevo para quitarla'; return; }
+        cambiar(() => galeria.splice(+b.dataset.i, 1));
+      }));
+      gal.querySelectorAll('[data-izq]').forEach(b => b.addEventListener('click', () => cambiar(() => { const i = +b.dataset.izq; [galeria[i - 1], galeria[i]] = [galeria[i], galeria[i - 1]]; })));
+      gal.querySelectorAll('[data-der]').forEach(b => b.addEventListener('click', () => cambiar(() => { const i = +b.dataset.der; [galeria[i + 1], galeria[i]] = [galeria[i], galeria[i + 1]]; })));
+    }
+    pintarGaleria();
+    const subir = v.querySelector('#galSubir');
+    subir.addEventListener('change', async () => {
+      const archivos = [...subir.files]; if (!archivos.length) return;
+      const caja = subir.parentElement;
+      try {
+        for (let i = 0; i < archivos.length; i++) {
+          caja.firstChild.textContent = `Subiendo ${i + 1} de ${archivos.length}…`;
+          const nueva = [await Datos.subirFoto(archivos[i]), ...galeria];
+          await Datos.guardarContenido('galeria', nueva);
+          galeria = nueva;
+          pintarGaleria();
+        }
+        toast('Fotos agregadas');
+      } catch (e) { toast(Datos.mensaje(e)); }
+      caja.firstChild.textContent = '+ Agregar fotos'; subir.value = '';
+    });
   }
 
   // ---------- AJUSTES ----------
