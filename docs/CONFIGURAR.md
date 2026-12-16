@@ -10,9 +10,10 @@ Mientras `config.js` esté vacío, la web y el panel funcionan en **modo demo**:
 4. Crear el usuario de Charlie: **Authentication → Users → Add user → Create new user**. Poné el mail y una contraseña para Charlie, y tildá **Auto Confirm User**.
 5. Darle permiso de dueño: volvé al **SQL Editor** y corré (con su mail):
    ```sql
-   insert into duenos (email) values ('mail-de-charlie@gmail.com');
+   insert into duenos (email, nombre, recibe_avisos) values ('mail-de-charlie@gmail.com', 'Charlie', true);
+   insert into duenos (email, nombre, recibe_avisos) values ('tu-mail@gmail.com', 'Lautaro', false);
    ```
-   Si vos también querés entrar al panel, creá tu usuario igual y agregá tu mail con la misma línea.
+   La segunda línea es para vos: entrás como admin a todo, pero sin recibir los avisos de cada reserva. Se cambia cuando quieras en **Menú → Correos al equipo**. Más adelante, para sumar a otra persona: **Menú → Usuarios y permisos** y le creás la contraseña como en el paso 4.
 6. Cerrar el registro público: **Authentication → Sign In / Providers** y apagá **Allow new users to sign up**. (Los clientes no necesitan cuenta; solo Charlie entra con contraseña.)
 7. Copiá los datos de conexión: **Project Settings → API Keys**. Necesitás la **Project URL** y la **Publishable key** (o *anon key*). Pegalos en `config.js`, o pasámelos y los pongo yo. Son públicos, no pasa nada si quedan en GitHub.
 
@@ -24,8 +25,7 @@ Mientras `config.js` esté vacío, la web y el panel funcionan en **modo demo**:
 4. En el **SQL Editor de Supabase** corré, con tus datos:
    ```sql
    select vault.create_secret('xkeysib-LA-CLAVE-QUE-COPIASTE', 'brevo_api_key');
-   update config set mail_remitente = 'el-mail-verificado@gmail.com',
-                     mail_aviso_dueno = 'mail-de-charlie@gmail.com';  -- opcional: aviso de cada turno
+   update config set mail_remitente = 'el-mail-verificado@gmail.com';
    ```
    La clave queda guardada encriptada en la base, nunca en la web.
 

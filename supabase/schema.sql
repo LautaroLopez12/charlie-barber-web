@@ -27,6 +27,11 @@ create table if not exists public.config (
   whatsapp text not null default '5493425418342'
 );
 insert into public.config (id) values (1) on conflict do nothing;
+alter table public.config add column if not exists plantillas_wa jsonb not null default '[
+  {"nombre": "Recordatorio", "texto": "¡Hola {nombre}! Te recuerdo tu turno en Charlie''s Studio el {fecha} a las {hora} hs. ¡Te espero!"},
+  {"nombre": "Confirmar turno", "texto": "¡Hola {nombre}! ¿Me confirmás que venís el {fecha} a las {hora} hs? Si no podés, avisame así le doy el lugar a otro."},
+  {"nombre": "Te extrañamos", "texto": "¡Hola {nombre}! Hace rato que no pasás por Charlie''s Studio. ¿Te reservo un turno? {sellos}"}
+]'::jsonb;   -- mensajes listos para mandar por WhatsApp
 alter table public.config add column if not exists sellos_premio int not null default 10
   check (sellos_premio between 2 and 50);   -- cada cuántos cortes hay uno gratis
 
@@ -107,6 +112,9 @@ create table if not exists public.contenido (
 create table if not exists public.duenos (
   email text primary key
 );
+alter table public.duenos add column if not exists nombre text;
+alter table public.duenos add column if not exists recibe_avisos boolean not null default true;  -- "Correos al equipo"
+
 
 -- Datos de arranque (solo si está vacío)
 insert into public.servicios (nombre, descripcion, duracion_min, precio, orden)
@@ -486,17 +494,20 @@ begin
           || '</div></div>'));
   end if;
 
-  if c.mail_aviso_dueno is not null and new.origen = 'web' then
+  -- Aviso a los dueños que eligieron recibirlo ("Correos al equipo")
+  if new.origen = 'web' then
     perform net.http_post(
       url := 'https://api.brevo.com/v3/smtp/email',
       headers := jsonb_build_object('api-key', clave, 'content-type', 'application/json', 'accept', 'application/json'),
       body := jsonb_build_object(
         'sender', jsonb_build_object('email', c.mail_remitente, 'name', 'Agenda Charlie''s Studio'),
-        'to', jsonb_build_array(jsonb_build_object('email', c.mail_aviso_dueno)),
+        'to', jsonb_build_array(jsonb_build_object('email', d.email)),
         'subject', 'Nuevo turno: ' || new.nombre_cliente || ', ' || public._fecha_larga(local) || ' ' || to_char(local, 'HH24:MI'),
         'textContent', new.nombre_cliente || E'\n' || new.servicio_nombre || E'\n'
           || public._fecha_larga(local) || ' a las ' || to_char(local, 'HH24:MI') || E' hs\nTel: '
-          || coalesce(cl.telefono, '-') || E'\nMail: ' || coalesce(cl.email, '-')));
+          || coalesce(cl.telefono, '-') || E'\nMail: ' || coalesce(cl.email, '-')))
+    from (select email from public.duenos where recibe_avisos
+          union select c.mail_aviso_dueno where c.mail_aviso_dueno is not null) d;
   end if;
   return new;
 exception when others then

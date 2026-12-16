@@ -236,3 +236,28 @@ dialog::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(2px); }
 .ver-pagina { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .origen.gratis { color: #111; background: var(--gold); border-color: var(--gold); }
 .cumplidos { width: 100%; margin-bottom: 12px; border-color: rgba(95,211,154,.4); color: var(--green); }
+
+/* Menú */
+.menu-grupo { font-size: 13px; color: var(--muted); margin: 18px 4px 8px; text-transform: uppercase; letter-spacing: .08em; }
+.menu-grupo:first-child { margin-top: 4px; }
+.menu-lista { background: var(--card); border: 1px solid var(--line-2); border-radius: 18px; overflow: hidden; }
+.menu-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 14px 16px; }
+.menu-item + .menu-item { border-top: 1px solid var(--line-2); }
+.menu-item b { display: block; font-size: 15px; font-weight: 600; }
+.menu-item span { font-size: 13px; color: var(--muted); }
+.menu-item .flecha { margin-left: auto; font-size: 20px; }
+.menu-item:active { background: var(--bg-2); }
+.volver { background: none; border: 0; color: var(--violet); font-size: 15px; font-weight: 600; padding: 4px 0 12px; }
+.interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-2); cursor: pointer; }
+.interruptor span b { display: block; color: var(--text); font-size: 15px; }
+.interruptor small { font-size: 12px; }
+.interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.interruptor i { width: 46px; height: 26px; border-radius: 99px; background: var(--bg-2); border: 1px solid var(--line-2); position: relative; flex-shrink: 0; transition: .2s; }
+.interruptor i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: .2s; }
+.interruptor input:checked + i { background: var(--violet); border-color: var(--violet); }
+.interruptor input:checked + i::after { left: 23px; background: #fff; }
+.plantilla { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+.fila-x { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.cli .x.der { margin-left: auto; }
+a.opcion { text-decoration: none; color: var(--text); }
+.opcion i { flex-shrink: 0; align-self: center; }

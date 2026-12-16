@@ -135,6 +135,10 @@
         ok(await sb.from('horarios').delete().gte('id', 0));
         if (filas.length) ok(await sb.from('horarios').insert(filas.map(f => ({ dia: f.dia, desde: f.desde, hasta: f.hasta }))));
       },
+      duenos: async () => ok(await sb.from('duenos').select('*').order('email')),
+      guardarDueno: async d => ok(await sb.from('duenos').upsert({ email: d.email.trim().toLowerCase(), nombre: d.nombre || null, recibe_avisos: !!d.recibe_avisos })),
+      borrarDueno: async email => ok(await sb.from('duenos').delete().eq('email', email)),
+      async miEmail() { const { data } = await sb.auth.getUser(); return data.user ? data.user.email.toLowerCase() : null; },
       config: async () => ok(await sb.from('config').select('*').eq('id', 1).single()),
       guardarConfig: async c => { const { id, ...resto } = c; return ok(await sb.from('config').update(resto).eq('id', 1)); },
       async contenido() {
@@ -185,7 +189,13 @@
           { id: 3, nombre: 'Perfilado de barba', descripcion: 'Contornos, máquina y navaja.', duracion_min: 20, precio: 8000, activo: true, orden: 3 },
         ],
         horarios: [], bloqueos: [], clientes: [], turnos: [],
+        duenos: [{ email: 'charlie@ejemplo.com', nombre: 'Charlie', recibe_avisos: true }, { email: 'lautaro@ejemplo.com', nombre: 'Lautaro', recibe_avisos: false }],
       };
+      base.config.plantillas_wa = [
+        { nombre: 'Recordatorio', texto: "¡Hola {nombre}! Te recuerdo tu turno en Charlie's Studio el {fecha} a las {hora} hs. ¡Te espero!" },
+        { nombre: 'Confirmar turno', texto: '¡Hola {nombre}! ¿Me confirmás que venís el {fecha} a las {hora} hs? Si no podés, avisame así le doy el lugar a otro.' },
+        { nombre: 'Te extrañamos', texto: "¡Hola {nombre}! Hace rato que no pasás por Charlie's Studio. ¿Te reservo un turno? {sellos}" },
+      ];
       let id = 1;
       for (let d = 1; d <= 6; d++) {
         base.horarios.push({ id: id++, dia: d, desde: '09:30', hasta: '12:00' }, { id: id++, dia: d, desde: '16:00', hasta: '21:00' });
@@ -333,6 +343,16 @@
       },
       horarios: async () => espera(copia(db.horarios.sort((a, b) => a.dia - b.dia || a.desde.localeCompare(b.desde)))),
       async guardarHorarios(filas) { db.horarios = filas.map((f, i) => ({ id: i + 1, dia: f.dia, desde: f.desde, hasta: f.hasta })); guardar(); return espera(); },
+      duenos: async () => espera(copia(db.duenos || [])),
+      async guardarDueno(d) {
+        db.duenos = db.duenos || [];
+        const email = d.email.trim().toLowerCase(), x = db.duenos.find(y => y.email === email);
+        const fila = { email, nombre: d.nombre || null, recibe_avisos: !!d.recibe_avisos };
+        if (x) Object.assign(x, fila); else db.duenos.push(fila);
+        guardar(); return espera();
+      },
+      async borrarDueno(email) { db.duenos = (db.duenos || []).filter(d => d.email !== email); guardar(); return espera(); },
+      miEmail: async () => 'charlie@ejemplo.com',
       config: async () => espera(copia(db.config)),
       async guardarConfig(c) { Object.assign(db.config, c); guardar(); return espera(); },
       contenido: async () => espera(copia(db.contenido || {})),
