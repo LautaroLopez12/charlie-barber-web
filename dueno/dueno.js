@@ -5,6 +5,20 @@
   const DIAS_CORTOS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
   const ESTADOS = { confirmado: 'Confirmado', asistio: 'Asistió', no_asistio: 'No vino', cancelado: 'Cancelado' };
   const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
+  // Qué pasó con el turno. Cancelar o "no vino" libera el horario y no suma sello.
+  const MOTIVOS = { whatsapp: 'Canceló por WhatsApp', sobre_la_hora: 'Canceló sobre la hora', negocio: 'Lo cancelaste vos', no_vino: 'No vino', no_llego: 'No llegó a tiempo' };
+  const ACCIONES = {
+    asistio: { estado: 'asistio', motivo: null, txt: '✓ Vino', corto: '✓ Vino' },
+    no_vino: { estado: 'no_asistio', motivo: 'no_vino', txt: 'No vino', corto: 'No vino' },
+    no_llego: { estado: 'no_asistio', motivo: 'no_llego', txt: 'No llegó a tiempo', corto: 'Llegó tarde' },
+    whatsapp: { estado: 'cancelado', motivo: 'whatsapp', txt: 'Canceló por WhatsApp', corto: 'Canceló por WA' },
+    sobre_la_hora: { estado: 'cancelado', motivo: 'sobre_la_hora', txt: 'Canceló sobre la hora', corto: 'Sobre la hora' },
+    negocio: { estado: 'cancelado', motivo: 'negocio', txt: 'Lo cancelo yo', corto: 'Lo cancelo yo' },
+  };
+  const MEDIOS = ['Efectivo', 'Transferencia', 'Mercado Pago', 'Débito', 'Crédito'];
+  const etiqueta = t => (t.motivo && MOTIVOS[t.motivo]) || ESTADOS[t.estado];
+  const accionDe = t => t.estado === 'asistio' ? 'asistio' : (t.motivo || null);
+  const libera = t => t.estado === 'cancelado' || t.estado === 'no_asistio';
 
   const st = {
     vista: 'agenda', fecha: T.hoy(), dias: window.innerWidth < 700 ? 1 : 3,
@@ -38,6 +52,27 @@
   const tramosDe = dow => st.horarios.filter(h => h.dia === dow).map(h => ({ desde: h.desde.slice(0, 5), hasta: h.hasta.slice(0, 5) })).sort((a, b) => a.desde.localeCompare(b.desde));
   const premio = () => (st.config && st.config.sellos_premio) || 10;
   const sellosTxt = total => { const p = premio(), g = Math.floor(total / p); return `${total % p} de ${p}` + (g ? ` · ${g} corte${g > 1 ? 's' : ''} gratis para usar` : ''); };
+  const fechaCorta = ts => T.ymd(ts).split('-').reverse().join('/');
+  const linkReservas = () => new URL('../#turnos', location.href).href;
+  const cobroTxt = t => t.pagado != null ? `${T.plata(t.pagado)} · ${esc(t.medio_pago || 'sin medio')}` : '';
+  // Antecedentes del cliente: lo que a Charlie le importa ver de un vistazo
+  function alertaCliente(a) {
+    if (!a) return '';
+    const p = [];
+    if (a.faltas) p.push(`${a.faltas} falta${a.faltas > 1 ? 's' : ''}`);
+    if (a.cancelaciones_tarde) p.push(`${a.cancelaciones_tarde} sobre la hora`);
+    if (a.llegadas_tarde) p.push(`${a.llegadas_tarde} tarde`);
+    return p.length ? `<span class="alerta">⚠ ${p.join(' · ')}</span>` : '';
+  }
+  // Toca una acción: si ya estaba marcada, vuelve a "Confirmado"
+  async function aplicarAccion(t, clave) {
+    const a = ACCIONES[clave];
+    const vuelve = accionDe(t) === clave;
+    await Datos.actualizarTurno(t.id, vuelve ? { estado: 'confirmado', motivo: null } : { estado: a.estado, motivo: a.motivo });
+    toast(vuelve ? 'Volvió a confirmado'
+      : a.estado === 'asistio' ? 'Marcado como que vino ✓'
+      : `${a.txt}. El horario quedó libre y no suma sello.`);
+  }
   const durTexto = min => min >= 60 ? `${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + ' min' : ''}`.trim() : `${min} min`;
 
   // ---------- login ----------
@@ -80,8 +115,8 @@
   // ---------- AGENDA ----------
   function marcarModo() { document.querySelectorAll('#modoVista button').forEach(b => b.classList.toggle('on', +b.dataset.dias === st.dias)); }
   document.querySelectorAll('#modoVista button').forEach(b => b.addEventListener('click', () => { st.dias = +b.dataset.dias; marcarModo(); verAgenda(); }));
-  $('prev').addEventListener('click', () => { st.fecha = T.sumarDias(st.fecha, -st.dias); verAgenda(); });
-  $('next').addEventListener('click', () => { st.fecha = T.sumarDias(st.fecha, st.dias); verAgenda(); });
+  $('prev').addEventListener('click', () => { st.fecha = T.sumarDias(st.fecha, -Math.max(1, st.dias)); verAgenda(); });
+  $('next').addEventListener('click', () => { st.fecha = T.sumarDias(st.fecha, Math.max(1, st.dias)); verAgenda(); });
   $('btnHoy').addEventListener('click', () => { st.fecha = T.hoy(); verAgenda(); });
   $('fechaSel').addEventListener('change', e => { if (e.target.value) { st.fecha = e.target.value; verAgenda(); } });
 
@@ -90,7 +125,7 @@
     $('fechaSel').value = st.fecha;
     // En semana arrancamos el lunes
     const desdeF = st.dias === 7 ? T.sumarDias(st.fecha, -((T.dow(st.fecha) + 6) % 7)) : st.fecha;
-    const hastaF = T.sumarDias(desdeF, st.dias);
+    const hastaF = T.sumarDias(desdeF, Math.max(1, st.dias));
     const cuerpo = $('agendaCuerpo');
     const mio = ++cargaAgenda;
     if (!cuerpo.children.length) cuerpo.innerHTML = '<p class="vacio">Cargando…</p>';
@@ -99,7 +134,8 @@
       const [turnos, bloqueos] = await Promise.all([Datos.turnos(desde, hasta), Datos.bloqueos(desde, hasta)]);
       if (mio !== cargaAgenda) return;
       st.turnosVista = turnos; st.bloqueosVista = bloqueos;
-      if (st.dias === 1) vistaDia(cuerpo, st.fecha, turnos, bloqueos);
+      if (st.dias === 0) await vistaControl(cuerpo, st.fecha, turnos, bloqueos, () => mio !== cargaAgenda);
+      else if (st.dias === 1) vistaDia(cuerpo, st.fecha, turnos, bloqueos);
       else vistaGrilla(cuerpo, desdeF, st.dias, turnos, bloqueos);
     } catch (e) { cuerpo.innerHTML = `<p class="vacio">${esc(Datos.mensaje(e))}</p>`; }
   }
@@ -156,7 +192,7 @@
     return `<button class="item turno e-${t.estado}" data-turno="${t.id}">
       <div class="hora"><b>${T.hm(t.inicio)}</b>${T.hm(t.fin)}</div>
       <div><h3>${esc(t.nombre_cliente)}</h3><p>${esc(t.servicio_nombre)}</p>
-        <div class="meta"><span class="estado ${t.estado}">${ESTADOS[t.estado]}</span><span class="origen ${t.origen}">${t.origen === 'web' ? '🌐 Web' : 'Cargado por vos'}</span>${t.gratis ? '<span class="origen gratis">🎁 Gratis</span>' : ''}</div></div>
+        <div class="meta"><span class="estado ${t.estado}">${etiqueta(t)}</span>${t.pagado != null ? `<span class="origen pago">💵 ${cobroTxt(t)}</span>` : ''}<span class="origen ${t.origen}">${t.origen === 'web' ? '🌐 Web' : 'Cargado por vos'}</span>${t.gratis ? '<span class="origen gratis">🎁 Gratis</span>' : ''}</div></div>
     </button>`;
   }
   function itemBloqueo(b) {
@@ -230,6 +266,152 @@
     }));
   }
 
+  // ---------- CONTROL DE HORARIOS (tablita del día) ----------
+  async function vistaControl(cuerpo, fecha, turnos, bloqueos, viejo) {
+    const ant = {};
+    try { (await Datos.antecedentes([...new Set(turnos.map(t => t.cliente_id).filter(Boolean))])).forEach(a => { ant[a.id] = a; }); } catch (e) { /* sin antecedentes */ }
+    if (viejo()) return;
+    const ini0 = +T.fecha(fecha), fin0 = +T.fecha(T.sumarDias(fecha, 1));
+    const aMin = ts => Math.max(0, Math.min(1440, Math.round((+new Date(ts) - ini0) / 6e4)));
+    // Huecos libres dentro del horario de atención
+    const ocupado = turnos.filter(t => !libera(t)).concat(bloqueos).map(x => [aMin(x.inicio), aMin(x.fin)]).sort((a, b) => a[0] - b[0]);
+    const filas = [];
+    tramosDe(T.dow(fecha)).forEach(tr => {
+      let cur = T.minutos(tr.desde); const fin = T.minutos(tr.hasta);
+      ocupado.forEach(([a, b]) => { if (b <= cur || a >= fin) return; if (a > cur) filas.push({ tipo: 'libre', m: cur, a: cur, b: a }); cur = Math.max(cur, b); });
+      if (cur < fin) filas.push({ tipo: 'libre', m: cur, a: cur, b: fin });
+    });
+    turnos.forEach(t => filas.push({ tipo: 't', m: aMin(t.inicio), x: t }));
+    bloqueos.filter(b => +new Date(b.inicio) < fin0 && +new Date(b.fin) > ini0).forEach(b => filas.push({ tipo: 'b', m: aMin(b.inicio), x: b }));
+    filas.sort((p, q) => p.m - q.m || (p.tipo === 'libre') - (q.tipo === 'libre'));
+
+    const val = turnos.filter(t => !libera(t));
+    const vinieron = turnos.filter(t => t.estado === 'asistio');
+    const cobrado = turnos.reduce((s, t) => s + Number(t.pagado || 0), 0);
+    const porCobrar = vinieron.filter(t => t.pagado == null).reduce((s, t) => s + Number(t.precio || 0), 0);
+    const porMedio = {};
+    turnos.filter(t => t.pagado != null).forEach(t => { const k = t.medio_pago || 'Sin medio'; porMedio[k] = (porMedio[k] || 0) + Number(t.pagado); });
+    const d = new Date(`${fecha}T12:00:00Z`);
+
+    const filaTurno = t => {
+      const a = accionDe(t);
+      const btn = k => `<button data-acc="${k}" class="${a === k ? 'on' : ''} ${ACCIONES[k].estado === 'asistio' ? 'ok' : 'mal'}">${ACCIONES[k].corto}</button>`;
+      return `<div class="ctl-fila e-${t.estado}" data-id="${t.id}">
+        <div class="ctl-hora"><b>${T.hm(t.inicio)}</b>${T.hm(t.fin)}</div>
+        <div class="ctl-info">
+          <button class="ctl-nombre" data-ver>${esc(t.nombre_cliente)}</button> ${alertaCliente(ant[t.cliente_id])}
+          <span>${esc(t.servicio_nombre)} · ${t.gratis ? '🎁 gratis' : T.plata(t.precio)}</span>
+          <span class="estado ${t.estado}">${etiqueta(t)}</span>
+        </div>
+        <div class="ctl-acc">
+          <div class="ctl-grupo">${btn('asistio')}${btn('no_vino')}${btn('no_llego')}</div>
+          <div class="ctl-grupo">${btn('whatsapp')}${btn('sobre_la_hora')}${btn('negocio')}</div>
+          <div class="ctl-grupo">
+            ${t.estado === 'cancelado' && t.pagado == null ? '' : `<button data-cobrar class="${t.pagado != null ? 'pagado' : ''}">${t.pagado != null ? '💵 ' + cobroTxt(t) : '💵 Cobrar'}</button>`}
+            ${libera(t) ? '' : '<button data-mover>↔ Mover</button>'}
+          </div>
+        </div>
+      </div>`;
+    };
+
+    cuerpo.innerHTML = `
+      <div class="dia-head">
+        <div class="dia-cal"><small>${DIAS_CORTOS[d.getUTCDay()]}</small><b>${d.getUTCDate()}</b></div>
+        <div><h2>Control de horarios</h2><span class="muted small">${T.larga(fecha).replace(/^./, c => c.toUpperCase())}</span></div>
+      </div>
+      <div class="ctl-resumen">
+        <div><span>Turnos</span><b>${val.length}</b></div>
+        <div><span>Vinieron</span><b class="verde">${vinieron.length}</b></div>
+        <div><span>No vinieron</span><b class="rojo">${turnos.filter(t => t.estado === 'no_asistio').length}</b></div>
+        <div><span>Cancelados</span><b class="rojo">${turnos.filter(t => t.estado === 'cancelado').length}</b></div>
+        <div><span>Cobrado</span><b class="oro">${T.plata(cobrado)}</b></div>
+        <div><span>Por cobrar</span><b>${T.plata(porCobrar)}</b></div>
+      </div>
+      ${Object.keys(porMedio).length ? `<p class="muted small ctl-medios">${Object.entries(porMedio).map(([k, v]) => `${esc(k)}: <b>${T.plata(v)}</b>`).join(' · ')}</p>` : ''}
+      <div class="ctl-tabla">
+        ${filas.length ? filas.map(f => f.tipo === 't' ? filaTurno(f.x)
+          : f.tipo === 'b' ? `<div class="ctl-fila bloq"><div class="ctl-hora"><b>${T.hm(f.x.inicio)}</b>${T.hm(f.x.fin)}</div><div class="ctl-info"><b>Bloqueado</b><span>${esc(f.x.motivo || '')}</span></div></div>`
+          : `<button class="ctl-fila libre" data-libre="${T.aHm(f.a)}"><div class="ctl-hora"><b>${T.aHm(f.a)}</b>${T.aHm(f.b)}</div><div class="ctl-info"><b>Libre · ${durTexto(f.b - f.a)}</b><span>Tocá para cargar un turno</span></div></button>`).join('')
+          : '<p class="vacio">Este día no atendés y no hay turnos.</p>'}
+      </div>
+      <p class="muted small" style="margin-top:8px">Tocá una opción para marcarla; tocala de nuevo para deshacer. Cancelar o "no vino" libera el horario y no suma sello.</p>`;
+
+    cuerpo.querySelectorAll('[data-libre]').forEach(b => b.addEventListener('click', () => formTurno({ fecha, hora: b.dataset.libre })));
+    cuerpo.querySelectorAll('.ctl-fila[data-id]').forEach(fila => {
+      const t = turnos.find(x => x.id === +fila.dataset.id);
+      fila.querySelector('[data-ver]').addEventListener('click', () => detalleTurno(t));
+      fila.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', async () => {
+        fila.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        try { await aplicarAccion(t, b.dataset.acc); } catch (e) { toast(Datos.mensaje(e)); }
+        verAgenda();
+      }));
+      const cb = fila.querySelector('[data-cobrar]');
+      if (cb) cb.addEventListener('click', () => formCobro(t));
+      const mv = fila.querySelector('[data-mover]');
+      if (mv) mv.addEventListener('click', () => formMover(t));
+    });
+  }
+
+  // Registrar el pago de un turno
+  function formCobro(t) {
+    const medio = t.medio_pago || 'Efectivo';
+    abrir(`${cabecera('Cobrar · ' + esc(t.nombre_cliente))}
+      <p class="muted">${esc(t.servicio_nombre)} · ${T.larga(T.ymd(t.inicio))} ${T.hm(t.inicio)} · precio ${T.plata(t.precio)}</p>
+      <label>¿Cuánto pagó?<input id="cbMonto" type="number" inputmode="decimal" min="0" step="100" value="${t.pagado ?? Number(t.precio || 0)}"></label>
+      <label>¿Cómo pagó?</label>
+      <div class="estados medios">${MEDIOS.map(x => `<button data-medio="${x}" class="${medio === x ? 'on' : ''}">${x}</button>`).join('')}</div>
+      <div class="acciones" style="margin-top:14px">
+        <button class="btn btn-gold" id="cbOk">Guardar cobro</button>
+        ${t.pagado != null ? '<button class="btn btn-line" id="cbQuitar">Quitar cobro</button>' : ''}
+      </div>`, m => {
+      let elegido = medio;
+      m.querySelectorAll('[data-medio]').forEach(b => b.addEventListener('click', () => {
+        elegido = b.dataset.medio; m.querySelectorAll('[data-medio]').forEach(x => x.classList.toggle('on', x === b));
+      }));
+      m.querySelector('#cbOk').addEventListener('click', e => conBoton(e.target, async () => {
+        const monto = Number(m.querySelector('#cbMonto').value);
+        if (!(monto >= 0) || m.querySelector('#cbMonto').value === '') { toast('Poné cuánto pagó'); return; }
+        // Si pagó, vino: se marca como cumplido
+        await Datos.actualizarTurno(t.id, { pagado: monto, medio_pago: elegido, ...(t.estado === 'confirmado' ? { estado: 'asistio' } : {}) });
+        cerrar(); toast(`Cobrado ${T.plata(monto)} en ${elegido}`); refrescar();
+      }));
+      const q = m.querySelector('#cbQuitar');
+      if (q) q.addEventListener('click', e => conBoton(e.target, async () => {
+        await Datos.actualizarTurno(t.id, { pagado: null, medio_pago: null }); cerrar(); toast('Cobro quitado'); refrescar();
+      }));
+    });
+  }
+
+  // Mover un turno a otro día u horario (mantiene la duración)
+  function formMover(t) {
+    const dur = Math.round((+new Date(t.fin) - +new Date(t.inicio)) / 6e4);
+    abrir(`${cabecera('Mover turno · ' + esc(t.nombre_cliente))}
+      <p class="muted">${esc(t.servicio_nombre)} (${durTexto(dur)}). Ahora: ${T.larga(T.ymd(t.inicio))} ${T.hm(t.inicio)}.</p>
+      <div class="fila"><label>Nuevo día<input type="date" id="mvDia" value="${T.ymd(t.inicio)}"></label>
+      <label>Nueva hora<input type="time" id="mvHora" step="300" value="${T.hm(t.inicio)}"></label></div>
+      <p class="ayuda" id="mvAyuda"></p>
+      <button class="btn btn-gold" id="mvOk">Mover turno</button>`, m => {
+      const ayuda = () => {
+        const h = m.querySelector('#mvHora').value;
+        m.querySelector('#mvAyuda').textContent = h ? `Va a quedar de ${h} a ${T.aHm(T.minutos(h) + dur)}.` : '';
+      };
+      m.querySelector('#mvHora').addEventListener('input', ayuda); ayuda();
+      m.querySelector('#mvOk').addEventListener('click', e => conBoton(e.target, async () => {
+        const dia = m.querySelector('#mvDia').value, hora = m.querySelector('#mvHora').value;
+        if (!dia || !hora) { toast('Elegí día y hora'); return; }
+        const ini = T.fecha(dia, hora), fin = new Date(+ini + dur * 6e4);
+        await Datos.actualizarTurno(t.id, { inicio: ini.toISOString(), fin: fin.toISOString() });
+        const tel = t.cliente && t.cliente.telefono;
+        const txt = `¡Hola ${t.nombre_cliente.split(' ')[0]}! Te cambié el turno de Charlie's Studio para el ${T.larga(dia)} a las ${hora} hs. Cualquier cosa avisame.`;
+        abrir(`${cabecera('Turno movido')}
+          <p>Quedó el <b>${T.larga(dia)}</b> de <b>${hora}</b> a <b>${T.aHm(T.minutos(hora) + dur)}</b>. El recordatorio se manda de nuevo para el horario nuevo.</p>
+          ${tel ? `<a class="btn btn-gold" target="_blank" rel="noopener" href="${wa(tel)}?text=${encodeURIComponent(txt)}">Avisarle por WhatsApp</a>` : ''}
+          <button class="btn btn-line" data-cerrar>Listo</button>`);
+        refrescar();
+      }));
+    });
+  }
+
   // ---------- Detalle de turno ----------
   function detalleTurno(t) {
     if (!t) return;
@@ -244,35 +426,38 @@
         <div><span>Celular</span><b>${tel ? esc(telLindo(tel)) : '—'}</b></div>
         <div><span>Mail</span><b>${mail ? esc(mail) : '—'}</b></div>
         <div><span>Origen</span><b>${t.origen === 'web' ? 'Reservó por la web' : 'Lo cargaste vos'}</b></div>
-        ${c.id ? '<div><span>Tarjeta de sellos</span><b id="dtSellos">…</b></div>' : ''}
+        <div><span>Estado</span><b class="estado ${t.estado}">${etiqueta(t)}</b></div>
+        <div><span>Cobro</span><b>${t.pagado != null ? cobroTxt(t) : 'Sin cobrar'}</b></div>
+        ${c.id ? '<div><span>Tarjeta de sellos</span><b id="dtSellos">…</b></div><div><span>Antecedentes</span><b id="dtAnt">…</b></div>' : ''}
       </div>
       <div id="dtGratis"></div>
       <div class="acciones">
         ${tel ? '<button class="btn btn-gold btn-sm" id="dtWa">WhatsApp</button>' : ''}
         ${c.id ? `<button class="btn btn-line btn-sm" id="verCli">Ver cliente</button>` : ''}
       </div>
-      <label>Estado</label>
-      <div class="estados">
-        ${['confirmado', 'asistio', 'no_asistio'].map(e => `<button data-estado="${e}" class="${t.estado === e ? 'on' : ''}">${ESTADOS[e]}</button>`).join('')}
+      <label>¿Qué pasó con el turno?</label>
+      <div class="estados">${Object.keys(ACCIONES).map(k => `<button data-acc="${k}" class="${accionDe(t) === k ? 'on' : ''}">${ACCIONES[k].txt}</button>`).join('')}</div>
+      <div class="acciones">
+        <button class="btn btn-line btn-sm" id="dtCobrar">💵 ${t.pagado != null ? 'Cambiar cobro' : 'Cobrar'}</button>
+        ${libera(t) ? '' : '<button class="btn btn-line btn-sm" id="dtMover">↔ Mover</button>'}
+        ${t.estado !== 'confirmado' ? '<button class="btn btn-line btn-sm" data-estado="confirmado">Volver a confirmado</button>' : ''}
       </div>
       <label>Notas<textarea id="notasTurno" placeholder="Ej: quiere probar un fade bajo">${esc(t.notas || '')}</textarea></label>
       <div class="acciones">
         <button class="btn btn-line" id="guardarNotas">Guardar notas</button>
-        ${t.estado === 'cancelado'
-          ? '<button class="btn btn-line" data-estado="confirmado">Reactivar turno</button>'
-          : '<button class="btn btn-danger" id="cancelar">Cancelar turno</button>'}
       </div>`, m => {
       m.querySelectorAll('[data-estado]').forEach(b => b.addEventListener('click', () => conBoton(b, async () => {
-        await Datos.actualizarTurno(t.id, { estado: b.dataset.estado }); cerrar(); toast('Listo, turno actualizado'); refrescar();
+        await Datos.actualizarTurno(t.id, { estado: b.dataset.estado, motivo: null }); cerrar(); toast('Listo, turno actualizado'); refrescar();
       })));
+      m.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => conBoton(b, async () => {
+        await aplicarAccion(t, b.dataset.acc); cerrar(); refrescar();
+      })));
+      m.querySelector('#dtCobrar').addEventListener('click', () => formCobro(t));
+      const dmv = m.querySelector('#dtMover');
+      if (dmv) dmv.addEventListener('click', () => formMover(t));
       m.querySelector('#guardarNotas').addEventListener('click', e => conBoton(e.target, async () => {
         await Datos.actualizarTurno(t.id, { notas: m.querySelector('#notasTurno').value.trim() || null }); toast('Notas guardadas'); t.notas = m.querySelector('#notasTurno').value;
       }));
-      const canc = m.querySelector('#cancelar');
-      if (canc) canc.addEventListener('click', () => {
-        if (canc.dataset.seguro) return conBoton(canc, async () => { await Datos.actualizarTurno(t.id, { estado: 'cancelado' }); cerrar(); toast('Turno cancelado, el horario quedó libre'); refrescar(); });
-        canc.dataset.seguro = '1'; canc.textContent = '¿Seguro? Tocá de nuevo';
-      });
       const vc = m.querySelector('#verCli');
       if (vc) vc.addEventListener('click', () => detalleCliente(c.id));
       const dw = m.querySelector('#dtWa');
@@ -280,6 +465,7 @@
       if (c.id) Datos.cliente(c.id).then(cr => {
         if (!cr || !m.isConnected) return;
         m.querySelector('#dtSellos').textContent = sellosTxt(cr.sellos_total);
+        m.querySelector('#dtAnt').innerHTML = alertaCliente(cr) || `<span class="verde">Cumplidor · ${cr.visitas} corte${cr.visitas == 1 ? '' : 's'}</span>`;
         const puede = t.gratis || (Math.floor(cr.sellos_total / premio()) > 0 && t.estado !== 'cancelado');
         if (!puede) return;
         const z = m.querySelector('#dtGratis');
@@ -433,14 +619,27 @@
         Datos.turnos(T.fecha(T.sumarDias(hoy, -1)).toISOString(), T.fecha(T.sumarDias(hoy, 62)).toISOString()),
         Datos.clientesNuevosDesde(T.fecha(mesIni).toISOString()),
       ]);
-      const validos = mes.filter(t => t.estado !== 'cancelado');
-      const cobrables = validos.filter(t => t.estado !== 'no_asistio');
-      const ingresos = cobrables.reduce((s, t) => s + Number(t.precio), 0);
-      const deHoy = recientes.filter(t => T.ymd(t.inicio) === hoy && t.estado !== 'cancelado');
+      // Cuentas exactas, sacadas turno por turno de la agenda:
+      // "válidos" = confirmados + los que vinieron (sin cancelados ni faltas)
+      const suma = (l, f) => l.reduce((s, t) => s + Number(f(t) || 0), 0);
+      const validos = mes.filter(t => !libera(t));
+      const vinieron = mes.filter(t => t.estado === 'asistio');
+      const futuros = validos.filter(t => t.estado === 'confirmado' && +new Date(t.inicio) > Date.now());
+      const sinMarcar = validos.filter(t => t.estado === 'confirmado' && +new Date(t.inicio) <= Date.now());
+      const pagados = mes.filter(t => t.pagado != null);
+      const cobrado = suma(pagados, t => t.pagado);
+      const porCobrar = suma(vinieron.filter(t => t.pagado == null), t => t.precio);
+      const reservado = suma(futuros, t => t.precio);
+      const porMedio = {};
+      pagados.forEach(t => { const k = t.medio_pago || 'Sin medio'; porMedio[k] = (porMedio[k] || 0) + Number(t.pagado); });
+      const faltas = mes.filter(t => t.estado === 'no_asistio').length;
+      const cancel = mes.filter(t => t.estado === 'cancelado');
+      const deHoy = recientes.filter(t => T.ymd(t.inicio) === hoy && !libera(t));
       const proximos = deHoy.filter(t => +new Date(t.fin) > Date.now());
-      const noche = recientes.filter(t => t.origen === 'web' && t.estado !== 'cancelado' && new Date(t.creado) >= ayer21);
+      const noche = recientes.filter(t => t.origen === 'web' && !libera(t) && new Date(t.creado) >= ayer21);
       const web = validos.filter(t => t.origen === 'web').length, neg = validos.length - web;
       const pct = n => validos.length ? (n / validos.length * 100) : 0;
+      const pctTxt = n => validos.length ? ` (${Math.round(pct(n))}%)` : '';
       const nombreMes = T.MESES[mm - 1];
 
       v.innerHTML = `<div class="cards">
@@ -455,16 +654,24 @@
 
         <div class="card"><div class="card-tit"><i class="oro">★</i>Resumen de ${nombreMes}</div>
           <div class="kpis">
-            <div class="kpi"><span>Reservas</span><b>${validos.length}</b></div>
-            <div class="kpi"><span>Ingresos estimados</span><b>${T.plata(ingresos)}</b></div>
+            <div class="kpi"><span>Turnos</span><b>${validos.length}</b></div>
+            <div class="kpi"><span>Vinieron</span><b>${vinieron.length}</b></div>
+            <div class="kpi"><span>Cobrado</span><b class="oro">${T.plata(cobrado)}</b></div>
+            <div class="kpi"><span>Ticket promedio</span><b>${T.plata(pagados.length ? cobrado / pagados.length : 0)}</b></div>
+            <div class="kpi"><span>Por cobrar</span><b>${T.plata(porCobrar)}</b></div>
+            <div class="kpi"><span>Reservado a futuro</span><b>${T.plata(reservado)}</b></div>
             <div class="kpi"><span>Clientes nuevos</span><b>${nuevos}</b></div>
-            <div class="kpi"><span>Ticket promedio</span><b>${T.plata(cobrables.length ? ingresos / cobrables.length : 0)}</b></div>
-          </div></div>
+            <div class="kpi"><span>Faltas / cancelados</span><b>${faltas} / ${cancel.length}</b></div>
+          </div>
+          ${Object.keys(porMedio).length ? `<p class="muted small" style="margin-top:10px">Cobrado por medio: ${Object.entries(porMedio).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} <b>${T.plata(v)}</b>`).join(' · ')}</p>` : ''}
+          ${sinMarcar.length ? `<p class="muted small">Hay ${sinMarcar.length} turno${sinMarcar.length === 1 ? '' : 's'} que ya pasaron sin marcar (vino / no vino).</p>` : ''}
+          <p class="muted small">Cobrado = lo que registraste en "Cobrar". Por cobrar = los que vinieron y todavía no anotaste el pago. ${(n => n ? `${n} cancelaci${n === 1 ? 'ón fue' : 'ones fueron'} sobre la hora.` : '')(cancel.filter(t => t.motivo === 'sobre_la_hora').length)}</p></div>
 
         <div class="card"><div class="card-tit"><i>◔</i>Origen de reservas · ${nombreMes}</div>
           <div class="barra"><i style="width:${pct(web)}%;background:var(--gold)"></i><i style="width:${pct(neg)}%;background:var(--violet)"></i></div>
-          <div class="ley"><span style="--c:var(--gold)">Página de reservas</span><b>${web}</b></div>
-          <div class="ley"><span style="--c:var(--violet)">Cargadas por vos</span><b>${neg}</b></div>
+          <div class="ley"><span style="--c:var(--gold)">Página de reservas</span><b>${web}${pctTxt(web)}</b></div>
+          <div class="ley"><span style="--c:var(--violet)">Cargadas por vos</span><b>${neg}${pctTxt(neg)}</b></div>
+          <p class="muted small" style="margin-top:8px">Sobre los ${validos.length} turnos del mes (sin cancelados ni faltas).</p>
         </div>
       </div>`;
     } catch (e) { v.innerHTML = `<p class="vacio">${esc(Datos.mensaje(e))}</p>`; }
@@ -473,18 +680,50 @@
   // ---------- CLIENTES ----------
   let busqTimer;
   $('buscarCliente').addEventListener('input', () => { clearTimeout(busqTimer); busqTimer = setTimeout(verClientes, 250); });
+  const diasDesde = ts => Math.floor((Date.now() - +new Date(ts)) / 864e5);
+  $('btnExtranamos').addEventListener('click', () => { st.extranamos = !st.extranamos; verClientes(); });
   async function verClientes() {
     const q = $('buscarCliente').value;
+    $('btnExtranamos').classList.toggle('on', !!st.extranamos);
+    $('btnExtranamos').textContent = `💈 No vienen hace +${(st.config && st.config.dias_sin_venir) || 14} días`;
+    if (st.extranamos) return verExtranamos(q);
     try {
       const lista = await Datos.clientes(q);
       $('clientesCuenta').textContent = `${lista.length} cliente${lista.length === 1 ? '' : 's'}${q ? ' encontrados' : ''}`;
       const mostrar = lista.slice(0, 300);
       $('listaClientes').innerHTML = mostrar.map(c => `<button class="cli" data-id="${c.id}"><div class="avatar">${iniciales(c.nombre)}</div>
-        <div><b>${esc(c.nombre)}</b><span>${esc(telLindo(c.telefono) || c.email || 'Sin contacto')}</span></div>
-        <div class="der">${c.turnos} turno${c.turnos == 1 ? '' : 's'}<br>${c.ultimo_turno ? 'último ' + T.ymd(c.ultimo_turno).split('-').reverse().slice(0, 2).join('/') : ''}</div></button>`).join('')
+        <div><b>${esc(c.nombre)}</b><span>${esc(telLindo(c.telefono) || c.email || 'Sin contacto')}</span>${alertaCliente(c)}</div>
+        <div class="der">${c.visitas} corte${c.visitas == 1 ? '' : 's'}<br>${c.ultima_visita ? 'vino el ' + T.ymd(c.ultima_visita).split('-').reverse().slice(0, 2).join('/') : c.proximo_turno ? 'tiene turno' : ''}</div></button>`).join('')
         + (lista.length > mostrar.length ? '<p class="muted small">Mostrando 300. Buscá para encontrar al resto.</p>' : '')
         || '<p class="vacio">Todavía no hay clientes. Se agregan solos cuando reservan, o podés importar los de AgendaPro.</p>';
       $('listaClientes').querySelectorAll('.cli').forEach(b => b.addEventListener('click', () => detalleCliente(+b.dataset.id)));
+    } catch (e) { $('listaClientes').innerHTML = `<p class="vacio">${esc(Datos.mensaje(e))}</p>`; }
+  }
+
+  // Lista "Te extrañamos": clientes que vinieron alguna vez y no vuelven hace rato
+  async function verExtranamos(q) {
+    const cfg = st.config || {};
+    const dias = cfg.dias_sin_venir || 14;
+    try {
+      const lista = (await Datos.clientes(q))
+        .filter(c => c.ultima_visita && !c.proximo_turno && diasDesde(c.ultima_visita) >= dias && c.telefono)
+        .sort((a, b) => +new Date(a.ultima_visita) - +new Date(b.ultima_visita));
+      $('clientesCuenta').textContent = `${lista.length} cliente${lista.length === 1 ? '' : 's'} que no vienen hace más de ${dias} días y no tienen turno`;
+      const texto = c => String(cfg.texto_extranamos || '').replace(/\{nombre\}/g, c.nombre.split(' ')[0])
+        .replace(/\{dias\}/g, diasDesde(c.ultima_visita)).replace(/\{link\}/g, linkReservas());
+      $('listaClientes').innerHTML = `<details class="bloque ext-cfg"><summary>✎ Cambiar el mensaje o los días</summary>
+          <p class="ayuda">Podés usar <code>{nombre}</code> <code>{dias}</code> <code>{link}</code> (el link para reservar).</p>
+          <label>Mensaje<textarea id="extTexto">${esc(cfg.texto_extranamos || '')}</textarea></label>
+          <label>Mostrar a los que no vienen hace más de (días)<input type="number" id="extDias" min="3" max="365" value="${dias}"></label>
+          <button class="btn btn-gold btn-sm" id="extGuardar">Guardar</button></details>`
+        + (lista.map(c => `<div class="cli ext"><div class="avatar">${iniciales(c.nombre)}</div>
+          <button class="ext-info" data-id="${c.id}"><b>${esc(c.nombre)}</b><span>Hace ${diasDesde(c.ultima_visita)} días · ${c.visitas} corte${c.visitas == 1 ? '' : 's'}</span>${alertaCliente(c)}</button>
+          <a class="btn btn-gold btn-sm der" target="_blank" rel="noopener" href="${wa(c.telefono)}?text=${encodeURIComponent(texto(c))}">WhatsApp</a></div>`).join('')
+        || '<p class="vacio">¡Nadie! Todos tus clientes vinieron hace poco o ya tienen turno.</p>');
+      $('listaClientes').querySelectorAll('.ext-info').forEach(b => b.addEventListener('click', () => detalleCliente(+b.dataset.id)));
+      $('extGuardar').addEventListener('click', e => guardarConfig(e.target, {
+        texto_extranamos: $('extTexto').value, dias_sin_venir: Math.max(3, Math.min(365, +$('extDias').value || 14)),
+      }).then(verClientes));
     } catch (e) { $('listaClientes').innerHTML = `<p class="vacio">${esc(Datos.mensaje(e))}</p>`; }
   }
 
@@ -492,18 +731,35 @@
     const c = await Datos.cliente(id);
     if (!c) return;
     const hist = await Datos.historial(id);
+    const medios = {};
+    hist.filter(t => t.pagado != null).forEach(t => { const k = t.medio_pago || 'Sin medio'; medios[k] = (medios[k] || 0) + 1; });
+    const malos = (c.faltas || 0) + (c.llegadas_tarde || 0) + (c.cancelaciones_tarde || 0);
+    const cumple = c.visitas + malos ? Math.round(c.visitas / (c.visitas + malos) * 100) : null;
     abrir(`${cabecera(esc(c.nombre))}
       <div class="acciones">
         ${c.telefono ? '<button class="btn btn-gold btn-sm" id="dcWa">WhatsApp</button>' : ''}
         <button class="btn btn-violet btn-sm" id="dcTurno">Darle un turno</button>
       </div>
-      <div class="datos"><div><span>Tarjeta de sellos</span><b>${sellosTxt(c.sellos_total || 0)}</b></div></div>
+      <div class="ficha">
+        <div class="grande"><b>${c.visitas}</b><span>corte${c.visitas == 1 ? '' : 's'}</span></div>
+        <div><b class="${c.cancelaciones ? 'rojo' : ''}">${c.cancelaciones}</b><span>cancelaciones${c.cancelaciones_tarde ? ` (${c.cancelaciones_tarde} sobre la hora)` : ''}</span></div>
+        <div><b class="${c.faltas ? 'rojo' : ''}">${c.faltas}</b><span>no vino</span></div>
+        <div><b class="${c.llegadas_tarde ? 'rojo' : ''}">${c.llegadas_tarde}</b><span>llegó tarde</span></div>
+      </div>
+      <div class="datos">
+        ${cumple != null ? `<div><span>Cumplidor</span><b class="${cumple >= 90 ? 'verde' : cumple < 70 ? 'rojo' : ''}">${cumple}% de las veces</b></div>` : ''}
+        <div><span>Última visita</span><b>${c.ultima_visita ? `${fechaCorta(c.ultima_visita)} (hace ${diasDesde(c.ultima_visita)} días)` : '—'}</b></div>
+        <div><span>Próximo turno</span><b>${c.proximo_turno ? `${fechaCorta(c.proximo_turno)} ${T.hm(c.proximo_turno)}` : '—'}</b></div>
+        <div><span>Total pagado</span><b>${T.plata(c.total_pagado || 0)}</b></div>
+        <div><span>Cómo paga</span><b>${Object.keys(medios).length ? Object.entries(medios).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} (${n})`).join(', ') : '—'}</b></div>
+        <div><span>Tarjeta de sellos</span><b>${sellosTxt(c.sellos_total || 0)}</b></div>
+      </div>
       <label>Nombre<input id="dcNom" value="${esc(c.nombre)}"></label>
       <div class="fila"><label>Celular<input id="dcTel" value="${esc(c.telefono || '')}" inputmode="tel"></label><label>Mail<input id="dcMail" value="${esc(c.email || '')}" type="email"></label></div>
       <label>Notas<textarea id="dcNotas" placeholder="Ej: le gusta el fade bajo, alérgico a tal producto">${esc(c.notas || '')}</textarea></label>
       <button class="btn btn-line" id="dcGuardar">Guardar cambios</button>
-      <label>Historial · ${hist.filter(t => t.estado === 'asistio').length} visitas</label>
-      <div class="historial">${hist.length ? hist.map(t => `<div><span>${T.ymd(t.inicio).split('-').reverse().join('/')} ${T.hm(t.inicio)} · ${esc(t.servicio_nombre)}</span><span class="estado ${t.estado}">${ESTADOS[t.estado]}</span></div>`).join('') : '<p class="muted small">Sin turnos todavía.</p>'}</div>
+      <label>Historial · ${hist.length} turno${hist.length === 1 ? '' : 's'}</label>
+      <div class="historial">${hist.length ? hist.map(t => `<div><span>${fechaCorta(t.inicio)} ${T.hm(t.inicio)} · ${esc(t.servicio_nombre)}${t.pagado != null ? `<small class="muted"> · ${cobroTxt(t)}</small>` : ''}</span><span class="estado ${t.estado}">${etiqueta(t)}</span></div>`).join('') : '<p class="muted small">Sin turnos todavía.</p>'}</div>
       <p class="muted small">Cliente desde ${T.ymd(c.creado).split('-').reverse().join('/')} · ${{ web: 'se registró en la web', negocio: 'lo cargaste vos', importado: 'importado de AgendaPro' }[c.origen]}</p>`, m => {
       m.querySelector('#dcTurno').addEventListener('click', () => formTurno({ fecha: T.hoy(), cliente: c }));
       const dcw = m.querySelector('#dcWa');
@@ -709,7 +965,7 @@
     ]],
     ['Pagos', [['pagos', 'Medios de pago', 'Los que aceptás (se muestran en la web)']]],
     ['Mensajes', [
-      ['mail', 'Mail de confirmación', 'Lo que le llega al cliente cuando reserva'],
+      ['mail', 'Mails al cliente', 'Confirmación al reservar y recordatorio antes del turno'],
       ['whatsapp', 'Plantillas de WhatsApp', 'Mensajes listos para mandar'],
     ]],
     ['Cuenta', [['cuenta', 'Cerrar sesión', 'Salir del panel en este dispositivo']]],
@@ -825,11 +1081,13 @@
       <div class="fila"><label>Se puede reservar hasta (días)<input type="number" id="cfDias" min="1" max="120" value="${c.dias_adelante ?? 30}"></label>
       <label>Máximo de turnos futuros por cliente<input type="number" id="cfMax" min="1" max="20" value="${c.max_turnos_por_cliente ?? 3}"></label></div>
       <label>Cortes para uno gratis (tarjeta de sellos)<input type="number" id="cfPremio" min="2" max="50" value="${c.sellos_premio ?? 10}"></label>
+      <label class="check"><input type="checkbox" id="cfHuecos" ${c.evitar_huecos !== false ? 'checked' : ''}> No dejar huecos sueltos: esconder los horarios que dejarían un espacio más chico que tu servicio más corto, y ofrecer los que quedan pegados a otro turno</label>
       <p class="ayuda">Por ahora los cambios y cancelaciones los hacés vos desde la agenda (el cliente te avisa por WhatsApp).</p>
       <button class="btn btn-gold" id="guardarRes">Guardar</button></div>`;
     const num = id => +v.querySelector(id).value;
     v.querySelector('#guardarRes').addEventListener('click', e => guardarConfig(e.target, {
       intervalo_min: num('#cfInt'), anticipacion_min: num('#cfAnt'), dias_adelante: num('#cfDias'), max_turnos_por_cliente: num('#cfMax'), sellos_premio: num('#cfPremio'),
+      evitar_huecos: v.querySelector('#cfHuecos').checked,
     }));
   }
 
@@ -860,9 +1118,15 @@
       <details><summary class="ayuda">Datos técnicos del envío</summary>
         <div class="fila" style="margin-top:8px"><label>Mail remitente (verificado en Brevo)<input id="cfRem" type="email" value="${esc(c.mail_remitente || '')}"></label><label>Nombre del remitente<input id="cfRemNom" value="${esc(c.mail_remitente_nombre || '')}"></label></div>
       </details>
-      <button class="btn btn-gold" id="guardarMail">Guardar mail</button></div>`;
+      <h3 class="sub-tit">Recordatorio antes del turno</h3>
+      <label>Mandar el recordatorio<select id="cfRecH">${[[0, 'No mandar'], [2, '2 horas antes'], [3, '3 horas antes'], [6, '6 horas antes'], [12, '12 horas antes'], [24, '1 día antes']].map(([h, t]) => `<option value="${h}" ${+c.recordatorio_horas === h ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Asunto del recordatorio<input id="cfRecAsunto" value="${esc(c.recordatorio_asunto || '')}"></label>
+      <label>Texto del recordatorio<textarea id="cfRecTexto" style="min-height:180px">${esc(c.recordatorio_texto || '')}</textarea></label>
+      <p class="ayuda">Se manda solo, una vez por turno. Si alguien reserva con menos tiempo que eso, no se le manda (ya recibió la confirmación). Si movés el turno, se manda de nuevo para el horario nuevo.</p>
+      <button class="btn btn-gold" id="guardarMail">Guardar mails</button></div>`;
     v.querySelector('#guardarMail').addEventListener('click', e => guardarConfig(e.target, {
       mail_asunto: v.querySelector('#cfAsunto').value, mail_texto: v.querySelector('#cfTexto').value,
+      recordatorio_horas: +v.querySelector('#cfRecH').value, recordatorio_asunto: v.querySelector('#cfRecAsunto').value, recordatorio_texto: v.querySelector('#cfRecTexto').value,
       mail_remitente: v.querySelector('#cfRem').value.trim() || null, mail_remitente_nombre: v.querySelector('#cfRemNom').value.trim() || "Charlie's Studio",
     }));
   }

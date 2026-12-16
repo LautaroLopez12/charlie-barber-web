@@ -34,7 +34,7 @@
   }
 
   const MENSAJES = {
-    turnos_sin_superposicion: 'Ese horario se pisa con otro turno.',
+    turnos_sin_superposicion: 'Ese horario se pisa con otro turno. Elegí otro o mové primero el otro turno.',
     HORARIO_OCUPADO: 'Ese horario se acaba de ocupar o ya no está disponible. Elegí otro.',
     TELEFONO_INVALIDO: 'Revisá el teléfono: poné el número con característica, por ejemplo 3794 123456.',
     EMAIL_INVALIDO: 'Revisá el mail, parece que tiene un error.',
@@ -113,6 +113,9 @@
         return ok(await query);
       },
       cliente: async id => ok(await sb.from('clientes_resumen').select('*').eq('id', id).maybeSingle()),
+      // Faltas y cancelaciones de varios clientes juntos (para la tabla de Control)
+      antecedentes: async ids => ids.length ? ok(await sb.from('clientes_resumen')
+        .select('id,visitas,cancelaciones,cancelaciones_tarde,faltas,llegadas_tarde').in('id', ids)) : [],
       historial: async id => ok(await sb.from('turnos').select('*').eq('cliente_id', id).order('inicio', { ascending: false })),
       guardarCliente: async c => ok(await sb.from('clientes').update({
         nombre: c.nombre, telefono: normalizarTelefono(c.telefono), email: c.email || null, notas: c.notas || null,

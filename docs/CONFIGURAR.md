@@ -31,6 +31,16 @@ La web necesita dos cuentas gratis: **Supabase** (la base de datos, ya creada y 
 
 Cuando Charlie compre el dominio `.com.ar`, conviene verificarlo en Brevo (Senders, Domains → Domains) y mandar desde `turnos@sudominio.com.ar`, así los mails no caen en spam.
 
+### Recordatorio automático (6 horas antes)
+
+El `schema.sql` deja programada una tarea que corre cada 10 minutos y manda el recordatorio por mail (usa el mismo Brevo). Para comprobar que quedó activa, en el SQL Editor:
+
+```sql
+select jobname, schedule from cron.job;
+```
+
+Tiene que aparecer `recordatorios-turnos`. Si no aparece, en Supabase andá a **Integrations → Cron → Enable** y volvé a correr el `schema.sql`. Las horas y el texto se cambian desde el panel: **Menú → Mails al cliente**.
+
 ## 3. Probar
 
 1. Abrí la web, reservá un turno con tu mail. Te tiene que llegar la confirmación.
