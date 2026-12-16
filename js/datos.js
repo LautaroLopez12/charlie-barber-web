@@ -83,6 +83,7 @@
       info: async () => ok(await sb.rpc('info_publica')),
       libres: async (fecha, servicio) =>
         ok(await sb.rpc('horarios_libres', { p_fecha: fecha, p_servicio: servicio })).map(r => r.inicio),
+      misSellos: async (telefono, email) => ok(await sb.rpc('mis_sellos', { p_telefono: telefono, p_email: email })),
       reservar: async r => ok(await sb.rpc('reservar_turno', {
         p_servicio: r.servicio_id, p_inicio: r.inicio, p_nombre: r.nombre, p_telefono: r.telefono, p_email: r.email,
       })),
@@ -113,6 +114,7 @@
         if (s) query = query.or(`nombre.ilike.*${s}*,telefono.ilike.*${s.replace(/\D/g, '') || s}*,email.ilike.*${s}*`);
         return ok(await query);
       },
+      cliente: async id => ok(await sb.from('clientes_resumen').select('*').eq('id', id).maybeSingle()),
       historial: async id => ok(await sb.from('turnos').select('*').eq('cliente_id', id).order('inicio', { ascending: false })),
       guardarCliente: async c => ok(await sb.from('clientes').update({
         nombre: c.nombre, telefono: normalizarTelefono(c.telefono), email: c.email || null, notas: c.notas || null,
@@ -172,7 +174,7 @@
     function semilla() {
       const hoy = T.hoy();
       const base = {
-        config: { id: 1, intervalo_min: 15, anticipacion_min: 60, dias_adelante: 30, max_turnos_por_cliente: 3,
+        config: { id: 1, sellos_premio: 10, intervalo_min: 15, anticipacion_min: 60, dias_adelante: 30, max_turnos_por_cliente: 3,
           mail_remitente: '', mail_remitente_nombre: "Charlie's Studio", mail_aviso_dueno: '',
           mail_asunto: "Tu turno en Charlie's Studio: {fecha} a las {hora}",
           mail_texto: '¡Hola {nombre}!\n\nTu turno quedó reservado:\n\n{servicio}\n{fecha} a las {hora} hs\n\nTe esperamos en {direccion}.\nSi no podés venir, avisanos por WhatsApp así le damos el lugar a otro.\n\nCharlie\'s Studio',
@@ -239,7 +241,7 @@
       const ini = +new Date(inicio), fin = ini + s.duracion_min * 6e4;
       if (db.turnos.some(t => t.estado !== 'cancelado' && pisa(+new Date(t.inicio), +new Date(t.fin), ini, fin))) throw falla('HORARIO_OCUPADO');
       const t = { id: nuevoId('turnos'), cliente_id: cli.id, servicio_id: s.id, servicio_nombre: s.nombre, nombre_cliente: nom || cli.nombre,
-        inicio: new Date(ini).toISOString(), fin: new Date(fin).toISOString(), precio: s.precio, estado: 'confirmado', origen, notas: notas || null, creado: new Date().toISOString() };
+        inicio: new Date(ini).toISOString(), fin: new Date(fin).toISOString(), precio: s.precio, estado: 'confirmado', origen, gratis: false, notas: notas || null, creado: new Date().toISOString() };
       db.turnos.push(t);
       if (origen === 'web') {
         const cuenta = {};
@@ -250,10 +252,19 @@
       return t;
     }
     const conCliente = t => ({ ...t, cliente: db.clientes.find(c => c.id === t.cliente_id) || null });
+    // Igual que sellos_cliente() en la base de datos
+    function sellosTotal(cliId) {
+      const ts = db.turnos.filter(t => t.cliente_id === cliId && ['confirmado', 'asistio'].includes(t.estado));
+      return Math.max(0, ts.filter(t => !t.gratis).length - (db.config.sellos_premio || 10) * ts.filter(t => t.gratis).length);
+    }
+    function sellosDe(cliId) {
+      const p = db.config.sellos_premio || 10, n = sellosTotal(cliId);
+      return { sellos: n % p, gratis_disponibles: Math.floor(n / p), premio: p };
+    }
     const resumen = c => {
       const ts = db.turnos.filter(t => t.cliente_id === c.id);
       const vivos = ts.filter(t => t.estado !== 'cancelado').map(t => t.inicio).sort();
-      return { ...c, turnos: ts.filter(t => ['confirmado', 'asistio'].includes(t.estado)).length, ultimo_turno: vivos[vivos.length - 1] || null };
+      return { ...c, turnos: ts.filter(t => ['confirmado', 'asistio'].includes(t.estado)).length, ultimo_turno: vivos[vivos.length - 1] || null, sellos_total: sellosTotal(c.id) };
     };
 
     return {
@@ -274,7 +285,15 @@
         const cli = db.clientes.find(c => c.telefono === tel);
         if (cli && db.turnos.filter(t => t.cliente_id === cli.id && t.estado === 'confirmado' && +new Date(t.inicio) > Date.now()).length >= db.config.max_turnos_por_cliente) throw falla('DEMASIADOS_TURNOS');
         const t = crearTurno(r, 'web');
-        return { id: t.id, inicio: t.inicio, fin: t.fin, servicio: t.servicio_nombre, nombre: t.nombre_cliente };
+        return { id: t.id, inicio: t.inicio, fin: t.fin, servicio: t.servicio_nombre, nombre: t.nombre_cliente, sellos: sellosDe(t.cliente_id) };
+      },
+      async misSellos(telefono, email) {
+        await espera();
+        const tel = normalizarTelefono(telefono), mail = String(email || '').trim().toLowerCase();
+        const c = db.clientes.find(x => x.telefono === tel && (x.email || '').toLowerCase() === mail);
+        if (!c) return null;
+        const s = sellosDe(c.id);
+        return { nombre: c.nombre.split(' ')[0], sellos: s.sellos, gratis: s.gratis_disponibles, premio: s.premio };
       },
 
       sesion: async () => (sessionStorage.getItem('charlie-demo-sesion') ? { demo: true } : null),
@@ -298,6 +317,7 @@
         return espera(copia(db.clientes.filter(c => !s || c.nombre.toLowerCase().includes(s) || (c.email || '').includes(s) || (dig && (c.telefono || '').includes(dig)))
           .map(resumen).sort((a, b) => a.nombre.localeCompare(b.nombre))));
       },
+      cliente: async id => { const c = db.clientes.find(x => x.id === id); return espera(c ? copia(resumen(c)) : null); },
       historial: async id => espera(copia(db.turnos.filter(t => t.cliente_id === id).sort((a, b) => b.inicio.localeCompare(a.inicio)))),
       async guardarCliente(c) {
         const x = db.clientes.find(y => y.id === c.id);

@@ -161,17 +161,22 @@
       </div>
 
       <div class="club-grid">
-        <article class="stamp-card">
+        <article class="stamp-card" id="tarjeta">
           <div class="stamp-top">
             <img src="assets/logo.png" alt="" width="44" height="49">
             <div>
-              <h3>Tarjeta de sellos</h3>
-              <p>10 cortes y el siguiente es gratis</p>
+              <h3>Tu tarjeta de sellos</h3>
+              <p><span id="premioTxt">10</span> cortes y el siguiente es gratis</p>
             </div>
           </div>
-          <div class="stamps" id="stamps" aria-label="7 de 10 sellos"></div>
-          <p class="stamp-count"><strong id="stampNum">7</strong> de 10 · te faltan <span id="stampLeft">3</span></p>
-          <button class="btn btn-line btn-sm" id="addStamp">Sumar un sello (demo)</button>
+          <div class="stamps" id="stamps" aria-label="Tarjeta de sellos"></div>
+          <p class="stamp-count" id="stampCount">Poné tu celular y tu mail para ver cuántos sellos llevás.</p>
+          <form class="sellos-form" id="sellosForm" novalidate>
+            <input type="tel" name="telefono" placeholder="Celular" inputmode="tel" autocomplete="tel" required>
+            <input type="email" name="email" placeholder="Mail" autocomplete="email" required>
+            <button class="btn btn-line btn-sm" type="submit">Ver mis sellos</button>
+          </form>
+          <p class="sellos-nota">Los sellos se suman solos cada vez que reservás. Si cancelás o no venís, ese sello no cuenta.</p>
         </article>
 
         <div class="perks">

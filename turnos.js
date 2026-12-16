@@ -116,6 +116,13 @@
       $('doneMail').textContent = Datos.demo
         ? 'Modo demo: en la versión real te llega la confirmación a ' + form.email.value.trim() + '.'
         : 'Te mandamos la confirmación a ' + form.email.value.trim() + '. Si no la ves, revisá spam.';
+      if (r.sellos) {
+        const sl = r.sellos;
+        $('doneMail').textContent += sl.gratis_disponibles > 0 ? ' ¡Y ya tenés un corte gratis en tu tarjeta!' : ` Llevás ${sl.sellos} de ${sl.premio} sellos.`;
+        if (window.mostrarSellos) window.mostrarSellos({ ...sl, nombre: r.nombre.split(' ')[0] });
+        const sf = $('sellosForm');
+        if (sf) { sf.telefono.value = form.telefono.value; sf.email.value = form.email.value.trim(); }
+      }
       done.hidden = false;
       done.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (err) {

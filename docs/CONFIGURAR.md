@@ -46,3 +46,13 @@ Cuando Charlie compre el dominio `.com.ar`, conviene verificarlo en Brevo (Sende
 ## Importar los clientes de AgendaPro
 
 En AgendaPro (versión web): **Clientes → Base de clientes → Reestablecer → Acciones → Descargar este listado de clientes**. Después, en el panel: **Clientes → Importar** y subís ese archivo. Detecta solas las columnas de nombre, celular y mail, y no duplica a nadie que ya exista.
+
+## Tarjeta de sellos
+
+Se calcula sola con los turnos, nadie la carga a mano:
+
+- Cada turno reservado (o cargado por Charlie) suma un sello.
+- Si Charlie lo marca como **No vino** o **Cancelado**, ese sello se descuenta.
+- Al llegar a 10 (se cambia en Ajustes), en el turno siguiente aparece el botón **Usar su corte gratis**: ese turno queda en $0 y la tarjeta vuelve a empezar.
+- El cliente ve su tarjeta en la web (sección Club) poniendo su celular y su mail, y también en el mail de confirmación (`{sellos}` en el texto). No la puede modificar.
+- En la agenda del día, el botón **Marcar como cumplidos** pone "Asistió" a todos los turnos que ya pasaron; después Charlie solo corrige al que no vino.

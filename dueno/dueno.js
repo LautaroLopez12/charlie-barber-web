@@ -36,6 +36,8 @@
   const wa = tel => tel ? `https://wa.me/549${tel}` : null;
   const telLindo = tel => tel ? (tel.length === 10 ? `${tel.slice(0, 4)} ${tel.slice(4)}` : tel) : '';
   const tramosDe = dow => st.horarios.filter(h => h.dia === dow).map(h => ({ desde: h.desde.slice(0, 5), hasta: h.hasta.slice(0, 5) })).sort((a, b) => a.desde.localeCompare(b.desde));
+  const premio = () => (st.config && st.config.sellos_premio) || 10;
+  const sellosTxt = total => { const p = premio(), g = Math.floor(total / p); return `${total % p} de ${p}` + (g ? ` · ${g} corte${g > 1 ? 's' : ''} gratis para usar` : ''); };
   const durTexto = min => min >= 60 ? `${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + ' min' : ''}`.trim() : `${min} min`;
 
   // ---------- login ----------
@@ -118,6 +120,7 @@
   function vistaDia(cuerpo, fecha, turnos, bloqueos) {
     const d = new Date(`${fecha}T12:00:00Z`);
     const activos = turnos.filter(t => t.estado !== 'cancelado');
+    const pendientes = turnos.filter(t => t.estado === 'confirmado' && +new Date(t.fin) <= Date.now());
     const h = textoHorario(fecha);
     const items = [
       ...bloqueos.map(b => ({ tipo: 'b', inicio: b.inicio, x: b })),
@@ -141,15 +144,21 @@
       </div>
       <button class="horario-card" id="irHorario"><span style="font-size:20px">🕘</span><div><b>${h.titulo}</b><span>${h.sub}</span></div><span class="flecha">›</span></button>
       ${ahora}
+      ${pendientes.length ? `<button class="btn btn-line cumplidos" id="marcarCumplidos">✓ Marcar como cumplidos los ${pendientes.length} turno${pendientes.length === 1 ? '' : 's'} que ya pasaron</button>` : ''}
       ${items.length ? items.map(i => i.tipo === 'b' ? itemBloqueo(i.x) : itemTurno(i.x)).join('') : '<p class="vacio">No hay turnos este día. Tocá + para cargar uno.</p>'}`;
     cuerpo.querySelector('#irHorario').addEventListener('click', () => ir('ajustes'));
+    const mc = cuerpo.querySelector('#marcarCumplidos');
+    if (mc) mc.addEventListener('click', () => conBoton(mc, async () => {
+      for (const t of pendientes) await Datos.actualizarTurno(t.id, { estado: 'asistio' });
+      toast('Listo. Si alguien no vino, tocá su turno y marcá "No vino": se le descuenta el sello.'); verAgenda();
+    }));
     enlazarItems(cuerpo);
   }
   function itemTurno(t) {
     return `<button class="item turno e-${t.estado}" data-turno="${t.id}">
       <div class="hora"><b>${T.hm(t.inicio)}</b>${T.hm(t.fin)}</div>
       <div><h3>${esc(t.nombre_cliente)}</h3><p>${esc(t.servicio_nombre)}</p>
-        <div class="meta"><span class="estado ${t.estado}">${ESTADOS[t.estado]}</span><span class="origen ${t.origen}">${t.origen === 'web' ? '🌐 Web' : 'Cargado por vos'}</span></div></div>
+        <div class="meta"><span class="estado ${t.estado}">${ESTADOS[t.estado]}</span><span class="origen ${t.origen}">${t.origen === 'web' ? '🌐 Web' : 'Cargado por vos'}</span>${t.gratis ? '<span class="origen gratis">🎁 Gratis</span>' : ''}</div></div>
     </button>`;
   }
   function itemBloqueo(b) {
@@ -238,7 +247,9 @@
         <div><span>Celular</span><b>${tel ? esc(telLindo(tel)) : '—'}</b></div>
         <div><span>Mail</span><b>${mail ? esc(mail) : '—'}</b></div>
         <div><span>Origen</span><b>${t.origen === 'web' ? 'Reservó por la web' : 'Lo cargaste vos'}</b></div>
+        ${c.id ? '<div><span>Tarjeta de sellos</span><b id="dtSellos">…</b></div>' : ''}
       </div>
+      <div id="dtGratis"></div>
       <div class="acciones">
         ${tel ? `<a class="btn btn-gold btn-sm" target="_blank" rel="noopener" href="${wa(tel)}?text=${recordatorio}">WhatsApp</a>` : ''}
         ${c.id ? `<button class="btn btn-line btn-sm" id="verCli">Ver cliente</button>` : ''}
@@ -267,6 +278,21 @@
       });
       const vc = m.querySelector('#verCli');
       if (vc) vc.addEventListener('click', () => detalleCliente(c.id));
+      if (c.id) Datos.cliente(c.id).then(cr => {
+        if (!cr || !m.isConnected) return;
+        m.querySelector('#dtSellos').textContent = sellosTxt(cr.sellos_total);
+        const puede = t.gratis || (Math.floor(cr.sellos_total / premio()) > 0 && t.estado !== 'cancelado');
+        if (!puede) return;
+        const z = m.querySelector('#dtGratis');
+        z.innerHTML = t.gratis
+          ? '<button class="btn btn-line" style="width:100%" id="togGratis">Este corte es gratis · Tocá para volver a cobrarlo</button>'
+          : '<button class="btn btn-violet" style="width:100%" id="togGratis">🎁 Usar su corte gratis en este turno</button>';
+        z.querySelector('#togGratis').addEventListener('click', e => conBoton(e.target, async () => {
+          const serv = st.servicios.find(s => s.id === t.servicio_id);
+          await Datos.actualizarTurno(t.id, t.gratis ? { gratis: false, precio: serv ? serv.precio : t.precio } : { gratis: true, precio: 0 });
+          cerrar(); toast(t.gratis ? 'Listo, se vuelve a cobrar' : 'Corte gratis aplicado. La tarjeta arranca de nuevo.'); refrescar();
+        }));
+      }).catch(() => {});
     });
   }
 
@@ -464,7 +490,7 @@
   }
 
   async function detalleCliente(id) {
-    const c = (await Datos.clientes('')).find(x => x.id === id);
+    const c = await Datos.cliente(id);
     if (!c) return;
     const hist = await Datos.historial(id);
     abrir(`${cabecera(esc(c.nombre))}
@@ -472,6 +498,7 @@
         ${c.telefono ? `<a class="btn btn-gold btn-sm" target="_blank" rel="noopener" href="${wa(c.telefono)}">WhatsApp</a>` : ''}
         <button class="btn btn-violet btn-sm" id="dcTurno">Darle un turno</button>
       </div>
+      <div class="datos"><div><span>Tarjeta de sellos</span><b>${sellosTxt(c.sellos_total || 0)}</b></div></div>
       <label>Nombre<input id="dcNom" value="${esc(c.nombre)}"></label>
       <div class="fila"><label>Celular<input id="dcTel" value="${esc(c.telefono || '')}" inputmode="tel"></label><label>Mail<input id="dcMail" value="${esc(c.email || '')}" type="email"></label></div>
       <label>Notas<textarea id="dcNotas" placeholder="Ej: le gusta el fade bajo, alérgico a tal producto">${esc(c.notas || '')}</textarea></label>
@@ -686,6 +713,7 @@
         <label>Reservar con al menos (min) de anticipación<input type="number" id="cfAnt" min="0" step="15" value="${c.anticipacion_min ?? 60}"></label></div>
         <div class="fila"><label>Se puede reservar hasta (días)<input type="number" id="cfDias" min="1" max="120" value="${c.dias_adelante ?? 30}"></label>
         <label>Máximo de turnos futuros por cliente<input type="number" id="cfMax" min="1" max="20" value="${c.max_turnos_por_cliente ?? 3}"></label></div>
+        <div class="fila"><label>Cortes para uno gratis (tarjeta de sellos)<input type="number" id="cfPremio" min="2" max="50" value="${c.sellos_premio ?? 10}"></label><span></span></div>
         <div class="fila"><label>Dirección<input id="cfDir" value="${esc(c.direccion || '')}"></label><label>WhatsApp del local<input id="cfWa" value="${esc(c.whatsapp || '')}"></label></div>
         <button class="btn btn-gold" id="guardarRes">Guardar</button></div>
 
@@ -707,7 +735,7 @@
     pintarServicios();
     const num = id => +v.querySelector(id).value;
     v.querySelector('#guardarRes').addEventListener('click', e => guardarConfig(e.target, {
-      intervalo_min: num('#cfInt'), anticipacion_min: num('#cfAnt'), dias_adelante: num('#cfDias'), max_turnos_por_cliente: num('#cfMax'),
+      intervalo_min: num('#cfInt'), anticipacion_min: num('#cfAnt'), dias_adelante: num('#cfDias'), max_turnos_por_cliente: num('#cfMax'), sellos_premio: num('#cfPremio'),
       direccion: v.querySelector('#cfDir').value.trim(), whatsapp: v.querySelector('#cfWa').value.replace(/\D/g, ''),
     }));
     v.querySelector('#guardarMail').addEventListener('click', e => guardarConfig(e.target, {
