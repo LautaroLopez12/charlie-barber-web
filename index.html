@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&family=Questrial&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 
@@ -126,7 +126,16 @@
         <div class="step">
           <h4><span>3</span> Horario</h4>
           <div class="slots" id="slots"></div>
+          <div class="consumos" id="consumosBox" hidden>
+            <div class="consumo-cab"><span>☕ ¿Querés tomar algo? <small>(opcional)</small></span><button type="button" class="btn btn-line btn-sm" id="verConsumos">Ver opciones</button></div>
+            <p class="consumo-elegido" id="consumoElegido" hidden></p>
+          </div>
         </div>
+        <dialog class="consumo-modal" id="consumoModal" aria-label="Consumiciones">
+          <div class="consumo-modal-cab"><h3>¿Querés tomar algo?</h3><button type="button" class="consumo-cerrar" id="consumoCerrar" aria-label="Cerrar">✕</button></div>
+          <div class="consumo-lista" id="consumoLista"></div>
+          <button type="button" class="btn btn-gold" id="consumoListo">Listo</button>
+        </dialog>
         <div class="step">
           <h4><span>4</span> Tus datos</h4>
           <form class="form" id="bookingForm" novalidate>
@@ -260,10 +269,10 @@
 
   <script src="js/vendor/supabase-2.120.1.js"></script>
   <script src="config.js?v=5"></script>
-  <script src="js/datos.js?v=5"></script>
+  <script src="js/datos.js?v=6"></script>
   <script src="js/contenido.js?v=5"></script>
   <script src="script.js?v=5"></script>
-  <script src="turnos.js?v=5"></script>
+  <script src="turnos.js?v=6"></script>
   <script src="js/resenas.js?v=5"></script>
 </body>
 </html>

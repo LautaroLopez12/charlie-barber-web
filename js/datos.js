@@ -47,6 +47,7 @@
     'Invalid login credentials': 'Mail o contraseña incorrectos.',
     RESENA_INVALIDA: 'Este link de reseña no es válido o el turno todavía no se marcó como hecho.',
     RESENA_ESTRELLAS: 'Elegí de 1 a 5 estrellas.',
+    UN_SOLO_REGALO: 'Podés elegir una sola consumición de regalo.',
   };
   function mensaje(err) {
     const m = (err && (err.message || err.error_description)) || String(err);
@@ -86,6 +87,7 @@
       misSellos: async (telefono, email) => ok(await sb.rpc('mis_sellos', { p_telefono: telefono, p_email: email })),
       reservar: async r => ok(await sb.rpc('reservar_turno', {
         p_servicio: r.servicio_id, p_inicio: r.inicio, p_nombre: r.nombre, p_telefono: r.telefono, p_email: r.email,
+        p_consumos: r.consumos && r.consumos.length ? r.consumos : null,
       })),
 
       // Reseñas (página pública)
@@ -142,6 +144,13 @@
         if (s.id) return ok(await sb.from('servicios').update(fila).eq('id', s.id));
         return ok(await sb.from('servicios').insert(fila));
       },
+      consumos: async () => ok(await sb.from('consumos').select('*').order('precio').order('orden').order('id')),
+      async guardarConsumo(k) {
+        const fila = { nombre: k.nombre, descripcion: k.descripcion || null, precio: +k.precio || 0, foto: k.foto || null, activo: !!k.activo };
+        if (k.id) return ok(await sb.from('consumos').update(fila).eq('id', k.id));
+        return ok(await sb.from('consumos').insert(fila));
+      },
+      borrarConsumo: async id => ok(await sb.from('consumos').delete().eq('id', id)),
       horarios: async () => ok(await sb.from('horarios').select('*').order('dia').order('desde')),
       async guardarHorarios(filas) {
         ok(await sb.from('horarios').delete().gte('id', 0));

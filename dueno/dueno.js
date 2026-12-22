@@ -54,6 +54,8 @@
   const sellosTxt = total => { const p = premio(), g = Math.floor(total / p); return `${total % p} de ${p}` + (g ? ` · ${g} corte${g > 1 ? 's' : ''} gratis para usar` : ''); };
   const fechaCorta = ts => T.ymd(ts).split('-').reverse().join('/');
   const linkReservas = () => new URL('../#turnos', location.href).href;
+  const extrasDe = t => (t.consumos || []).reduce((a, k) => a + Number(k.precio || 0), 0);
+  const consumosTxt = t => (t.consumos || []).map(k => esc(k.nombre) + (Number(k.precio) ? ` +${T.plata(k.precio)}` : ' (regalo)')).join(', ');
   const cobroTxt = t => t.pagado != null ? `${T.plata(t.pagado)} · ${esc(t.medio_pago || 'sin medio')}` : '';
   // Antecedentes del cliente: lo que a Charlie le importa ver de un vistazo
   function alertaCliente(a) {
@@ -301,6 +303,7 @@
         <div class="ctl-info">
           <button class="ctl-nombre" data-ver>${esc(t.nombre_cliente)}</button> ${alertaCliente(ant[t.cliente_id])}
           <span>${esc(t.servicio_nombre)} · ${t.gratis ? '🎁 gratis' : T.plata(t.precio)}</span>
+          ${(t.consumos || []).length ? `<span class="consumo-chip">☕ ${consumosTxt(t)}</span>` : ''}
           <span class="estado ${t.estado}">${etiqueta(t)}</span>
         </div>
         <div class="ctl-acc">
@@ -356,8 +359,8 @@
   function formCobro(t) {
     const medio = t.medio_pago || 'Efectivo';
     abrir(`${cabecera('Cobrar · ' + esc(t.nombre_cliente))}
-      <p class="muted">${esc(t.servicio_nombre)} · ${T.larga(T.ymd(t.inicio))} ${T.hm(t.inicio)} · precio ${T.plata(t.precio)}</p>
-      <label>¿Cuánto pagó?<input id="cbMonto" type="number" inputmode="decimal" min="0" step="100" value="${t.pagado ?? Number(t.precio || 0)}"></label>
+      <p class="muted">${esc(t.servicio_nombre)} · ${T.larga(T.ymd(t.inicio))} ${T.hm(t.inicio)} · precio ${T.plata(t.precio)}${extrasDe(t) ? ` + consumiciones ${T.plata(extrasDe(t))}` : ''}</p>
+      <label>¿Cuánto pagó?<input id="cbMonto" type="number" inputmode="decimal" min="0" step="100" value="${t.pagado ?? Number(t.precio || 0) + extrasDe(t)}"></label>
       <label>¿Cómo pagó?</label>
       <div class="estados medios">${MEDIOS.map(x => `<button data-medio="${x}" class="${medio === x ? 'on' : ''}">${x}</button>`).join('')}</div>
       <div class="acciones" style="margin-top:14px">
@@ -423,6 +426,7 @@
         <div><span>Día</span><b>${T.larga(T.ymd(t.inicio))}</b></div>
         <div><span>Horario</span><b>${T.hm(t.inicio)} a ${T.hm(t.fin)}</b></div>
         <div><span>Precio</span><b>${T.plata(t.precio)}</b></div>
+        ${(t.consumos || []).length ? `<div><span>Consumición</span><b>${consumosTxt(t)}</b></div>` : ''}
         <div><span>Celular</span><b>${tel ? esc(telLindo(tel)) : '—'}</b></div>
         <div><span>Mail</span><b>${mail ? esc(mail) : '—'}</b></div>
         <div><span>Origen</span><b>${t.origen === 'web' ? 'Reservó por la web' : 'Lo cargaste vos'}</b></div>
@@ -952,7 +956,10 @@
 
   // ---------- MENÚ (como el de AgendaPro) ----------
   const MENU = [
-    ['Catálogo', [['servicios', 'Servicios y precios', 'Lo que ofrecés, cuánto dura y cuánto sale']]],
+    ['Catálogo', [
+      ['servicios', 'Servicios y precios', 'Lo que ofrecés, cuánto dura y cuánto sale'],
+      ['consumos', 'Consumiciones', 'Café, bebidas y extras que el cliente suma al reservar'],
+    ]],
     ['Equipo', [
       ['horario', 'Mi horario', 'Tus días y horas de atención'],
       ['usuarios', 'Usuarios y permisos', 'Quién puede entrar a este panel'],
@@ -992,7 +999,7 @@
     window.scrollTo(0, 0);
     const cuerpo = v.querySelector('#subCuerpo');
     ({ servicios: subServicios, horario: subHorario, usuarios: subUsuarios, correos: subCorreos, atencion: subAtencion,
-      reserva: subReserva, pagos: subPagos, mail: subMail, whatsapp: subWhatsapp, resenas: subResenas, cuenta: subCuenta })[sub](cuerpo);
+      reserva: subReserva, consumos: subConsumos, pagos: subPagos, mail: subMail, whatsapp: subWhatsapp, resenas: subResenas, cuenta: subCuenta })[sub](cuerpo);
   }
 
   async function guardarConfig(boton, cambios) {
@@ -1016,6 +1023,49 @@
       if (malo) return toast('Revisá los horarios: el "hasta" tiene que ser después del "desde".');
       conBoton(e.target, async () => { await Datos.guardarHorarios(filas); st.horarios = await Datos.horarios(); toast('Horario guardado'); });
     });
+  }
+
+  // Consumiciones: precio 0 = de regalo (el cliente elige una); con precio = se abona en el local
+  async function subConsumos(v) {
+    v.innerHTML = '<p class="vacio">Cargando…</p>';
+    let lista;
+    try { lista = await Datos.consumos(); } catch (e) { v.innerHTML = `<p class="vacio">${esc(Datos.mensaje(e))}</p>`; return; }
+    function pintar() {
+      v.innerHTML = `<div class="bloque">
+        <p class="ayuda">Aparecen al reservar, debajo de los horarios ("¿Querés tomar algo? Ver opciones"). Con precio 0 es <b>de regalo</b> y el cliente elige una sola; con precio, se suma y <b>se abona en el local</b>. Lo que eligió lo ves en el turno. Si no hay ninguna activa, la opción no aparece.</p>
+        <div style="display:grid;gap:8px">${lista.map((k, i) => `<div class="serv cons" data-i="${i}">
+          <div class="cons-foto">${k.foto ? `<img src="${esc(k.foto)}" alt="">` : '<span>Sin foto</span>'}<input type="file" accept="image/*" class="f" hidden></div>
+          <input class="n" value="${esc(k.nombre)}" placeholder="Nombre (ej: Café)">
+          <input class="d" value="${esc(k.descripcion || '')}" placeholder="Detalle (opcional)">
+          <label>Precio (0 = regalo)<input class="p" type="number" min="0" step="500" value="${Number(k.precio)}"></label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="check"><input type="checkbox" class="a" ${k.activo ? 'checked' : ''}> Activa</label>
+            <button class="btn btn-line btn-sm g">Guardar</button>${k.id ? '<button class="btn btn-danger btn-sm b">Borrar</button>' : ''}</div>
+        </div>`).join('') || '<p class="muted small">Todavía no cargaste ninguna.</p>'}</div>
+        <button class="link-btn" id="nuevoCons">+ Agregar consumición</button></div>`;
+      v.querySelector('#nuevoCons').addEventListener('click', () => { lista.push({ id: null, nombre: '', precio: 0, activo: true }); pintar(); });
+      v.querySelectorAll('.cons').forEach(row => {
+        const k = lista[+row.dataset.i];
+        const leer = () => Object.assign(k, { nombre: row.querySelector('.n').value.trim(), descripcion: row.querySelector('.d').value.trim(), precio: +row.querySelector('.p').value || 0, activo: row.querySelector('.a').checked });
+        const f = row.querySelector('.f');
+        row.querySelector('.cons-foto').addEventListener('click', e => { if (e.target !== f) f.click(); });
+        f.addEventListener('change', async () => {
+          if (!f.files[0]) return;
+          leer(); toast('Subiendo foto…');
+          try { k.foto = await Datos.subirFoto(f.files[0]); pintar(); toast('Foto lista. Tocá Guardar.'); } catch (e) { toast(Datos.mensaje(e)); }
+        });
+        row.querySelector('.g').addEventListener('click', e => {
+          leer();
+          if (!k.nombre) return toast('Poné un nombre.');
+          conBoton(e.target, async () => { await Datos.guardarConsumo(k); lista = await Datos.consumos(); pintar(); toast('Guardada'); });
+        });
+        const b = row.querySelector('.b');
+        if (b) b.addEventListener('click', () => {
+          if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+          conBoton(b, async () => { await Datos.borrarConsumo(k.id); lista = await Datos.consumos(); pintar(); toast('Borrada. Los turnos que ya la tenían la siguen mostrando.'); });
+        });
+      });
+    }
+    pintar();
   }
 
   function subServicios(v) {
