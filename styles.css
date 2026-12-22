@@ -69,7 +69,7 @@ em { font-style: italic; color: var(--gold); }
 .btn-line:hover { border-color: var(--gold); color: var(--gold); }
 
 /* Hero */
-.hero { position: relative; min-height: 88vh; display: grid; place-items: center; text-align: center; padding: 60px 20px; overflow: hidden; }
+.hero { position: relative; min-height: 88vh; display: grid; place-items: center; text-align: center; padding: 36px 20px; overflow: hidden; }
 .hero-bg {
   position: absolute; inset: 0;
   background:
@@ -79,9 +79,9 @@ em { font-style: italic; color: var(--gold); }
     repeating-linear-gradient(45deg, rgba(233,200,74,.04) 0 1px, transparent 1px 9px);
 }
 .hero-inner { position: relative; max-width: 860px; }
-.hero-logo { width: 130px; margin: 0 auto 22px; filter: drop-shadow(0 10px 30px rgba(233,200,74,.25)); }
+.hero-logo { width: 250px; height: auto; margin: 0 auto 20px; filter: drop-shadow(0 10px 30px rgba(233,200,74,.25)); }
 .pill { display: inline-block; font-family: var(--label); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--line); padding: 6px 14px; border-radius: 99px; margin-bottom: 22px; }
-.hero h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 7vw, 76px); line-height: 1.05; text-transform: uppercase; letter-spacing: -.01em; }
+.hero h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 4.4vw, 52px); line-height: 1.05; text-transform: uppercase; letter-spacing: -.01em; }
 .lead { color: var(--muted); font-size: clamp(16px, 2vw, 18px); max-width: 560px; margin: 22px auto 30px; }
 .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .hero-actions.left { justify-content: flex-start; margin-top: 26px; }
@@ -227,7 +227,7 @@ h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 
   .stats div { padding: 20px 6px; }
   .stats span { font-size: 10px; letter-spacing: .06em; }
   .hero { min-height: 80vh; }
-  .hero-logo { width: 100px; }
+  .hero-logo { width: 200px; }
   .btn { padding: 13px 20px; }
   .stamps { gap: 8px; }
 }
