@@ -1006,12 +1006,67 @@
     await conBoton(boton, async () => { await Datos.guardarConfig(cambios); Object.assign(st.config, cambios); toast('Guardado'); });
   }
 
+  // Turnos que entran en un tramo con turnos fijos de "paso" minutos
+  const turnosEn = (desde, hasta, paso) => {
+    const r = []; const a = T.minutos(desde), b = T.minutos(hasta);
+    for (let m = a; m + paso <= b; m += paso) r.push(T.aHm(m));
+    return r;
+  };
   function subHorario(v) {
-    v.innerHTML = `<div class="bloque">
-      <p class="ayuda">Si un día tiene dos tramos, lo del medio es tu descanso. Un día sin tramos queda cerrado. Para un día puntual (feriado, trámite) usá "Bloquear horario" desde el + de la agenda.</p>
+    const c = st.config;
+    const fijo = c.evitar_huecos === false;
+    const paso0 = fijo ? c.intervalo_min : 45;
+    const abiertos = new Set(st.horarios.map(h => h.dia));
+    const tr0 = tramosDe([...abiertos][0] ?? 1);
+    v.innerHTML = `<div class="bloque rapido">
+      <h3 class="sub-tit" style="margin-top:0">Forma rápida</h3>
+      <p class="ayuda">Elegí los días, de qué hora a qué hora trabajás y cada cuánto es un turno. La agenda se arma sola en turnos de esa duración. Un servicio más largo ocupa también el turno siguiente.</p>
+      <div class="dias-chips">${ORDEN_DIAS.map(d => `<button type="button" data-d="${d}" class="${abiertos.has(d) ? 'on' : ''}">${T.DIAS[d].slice(0, 3).replace(/^./, x => x.toUpperCase())}</button>`).join('')}</div>
+      <div class="fila"><label>De<input type="time" id="rpDe" step="300" value="${tr0[0] ? tr0[0].desde : '09:00'}"></label><label>A<input type="time" id="rpA" step="300" value="${tr0.length ? tr0[tr0.length - 1].hasta : '21:00'}"></label></div>
+      <div class="fila"><label>Descanso desde (opcional)<input type="time" id="rpDd" step="300" value="${tr0.length > 1 ? tr0[0].hasta : ''}"></label><label>Hasta<input type="time" id="rpDh" step="300" value="${tr0.length > 1 ? tr0[1].desde : ''}"></label></div>
+      <label>Cada turno dura (min)<input type="number" id="rpPaso" min="10" max="180" step="5" value="${paso0}"></label>
+      <p class="ayuda" id="rpPrev"></p>
+      <button class="btn btn-gold" id="rpAplicar">Aplicar y guardar</button>
+    </div>
+    <div class="bloque">
+      <h3 class="sub-tit" style="margin-top:0">Forma detallada (minuto a minuto)</h3>
+      <p class="ayuda">Para ajustar cada día por separado. Si un día tiene dos tramos, lo del medio es tu descanso. Un día sin tramos queda cerrado. Para un día puntual (feriado, trámite) usá "Bloquear horario" desde el + de la agenda.</p>
       <div id="ajHorarios"></div>
       <button class="btn btn-gold" id="guardarHor">Guardar horario</button></div>`;
     pintarHorarios();
+    const q = id => v.querySelector(id).value;
+    const tramosRapidos = () => {
+      const de = q('#rpDe'), a = q('#rpA'), dd = q('#rpDd'), dh = q('#rpDh');
+      if (!de || !a || a <= de) return null;
+      if (dd && dh && dd > de && dh < a && dh > dd) return [{ desde: de, hasta: dd }, { desde: dh, hasta: a }];
+      return [{ desde: de, hasta: a }];
+    };
+    const prev = () => {
+      const tr = tramosRapidos(), paso = +q('#rpPaso');
+      if (!tr || !(paso >= 10)) { v.querySelector('#rpPrev').textContent = 'Revisá los horarios.'; return; }
+      const t = tr.flatMap(x => turnosEn(x.desde, x.hasta, paso));
+      const sobra = tr.map(x => (T.minutos(x.hasta) - T.minutos(x.desde)) % paso).filter(Boolean);
+      v.querySelector('#rpPrev').innerHTML = `<b>${t.length} turnos por día:</b> ${t.join(' · ')}`
+        + (sobra.length ? `<br>Ojo: sobran ${sobra.join(' y ')} min al final que no llegan a un turno.` : '');
+    };
+    v.querySelectorAll('.rapido input').forEach(i => i.addEventListener('input', prev));
+    v.querySelectorAll('.dias-chips button').forEach(b => b.addEventListener('click', () => b.classList.toggle('on')));
+    prev();
+    v.querySelector('#rpAplicar').addEventListener('click', e => {
+      const tr = tramosRapidos(), paso = +q('#rpPaso');
+      const dias = [...v.querySelectorAll('.dias-chips button.on')].map(b => +b.dataset.d);
+      if (!tr) return toast('Revisá los horarios: el "A" tiene que ser después del "De".');
+      if (!(paso >= 10 && paso <= 180)) return toast('Poné cuánto dura cada turno.');
+      if (!dias.length) return toast('Elegí al menos un día.');
+      // Los días elegidos toman el horario nuevo; los demás quedan como estaban
+      const filas = st.horarios.filter(h => !dias.includes(h.dia)).map(h => ({ dia: h.dia, desde: h.desde.slice(0, 5), hasta: h.hasta.slice(0, 5) }))
+        .concat(dias.flatMap(d => tr.map(x => ({ dia: d, ...x }))));
+      conBoton(e.target, async () => {
+        await Datos.guardarHorarios(filas);
+        await Datos.guardarConfig({ intervalo_min: paso, evitar_huecos: false }); Object.assign(st.config, { intervalo_min: paso, evitar_huecos: false });
+        st.horarios = await Datos.horarios(); pintarHorarios(); toast(`Listo: turnos de ${paso} min`);
+      });
+    });
     v.querySelector('#guardarHor').addEventListener('click', e => {
       const filas = []; let malo = false;
       v.querySelectorAll('.dia-fila').forEach(df => df.querySelectorAll('.tramo').forEach(t => {
@@ -1127,19 +1182,33 @@
   function subReserva(v) {
     const c = st.config;
     v.innerHTML = `<div class="bloque">
-      <div class="fila"><label>Turnos cada (min)<input type="number" id="cfInt" min="5" max="120" step="5" value="${c.intervalo_min ?? 15}"></label>
+      <label>Cómo se ofrecen los horarios<select id="cfModo">
+        <option value="fijo" ${c.evitar_huecos === false ? 'selected' : ''}>Turnos fijos (ej: cada 45 min desde que abrís)</option>
+        <option value="libre" ${c.evitar_huecos !== false ? 'selected' : ''}>Libre: cada 15 min, se acomoda a cada servicio</option></select></label>
+      <div class="fila"><label id="cfIntLbl">Cada turno dura (min)<input type="number" id="cfInt" min="5" max="180" step="5" value="${c.intervalo_min ?? 45}"></label>
       <label>Reservar con al menos (min) de anticipación<input type="number" id="cfAnt" min="0" step="15" value="${c.anticipacion_min ?? 60}"></label></div>
       <div class="fila"><label>Se puede reservar hasta (días)<input type="number" id="cfDias" min="1" max="120" value="${c.dias_adelante ?? 30}"></label>
       <label>Máximo de turnos futuros por cliente<input type="number" id="cfMax" min="1" max="20" value="${c.max_turnos_por_cliente ?? 3}"></label></div>
       <label>Cortes para uno gratis (tarjeta de sellos)<input type="number" id="cfPremio" min="2" max="50" value="${c.sellos_premio ?? 10}"></label>
-      <label class="check"><input type="checkbox" id="cfHuecos" ${c.evitar_huecos !== false ? 'checked' : ''}> No dejar huecos sueltos: esconder los horarios que dejarían un espacio más chico que tu servicio más corto, y ofrecer los que quedan pegados a otro turno</label>
+      <p class="ayuda" id="cfModoAyuda"></p>
       <p class="ayuda">Por ahora los cambios y cancelaciones los hacés vos desde la agenda (el cliente te avisa por WhatsApp).</p>
       <button class="btn btn-gold" id="guardarRes">Guardar</button></div>`;
     const num = id => +v.querySelector(id).value;
-    v.querySelector('#guardarRes').addEventListener('click', e => guardarConfig(e.target, {
-      intervalo_min: num('#cfInt'), anticipacion_min: num('#cfAnt'), dias_adelante: num('#cfDias'), max_turnos_por_cliente: num('#cfMax'), sellos_premio: num('#cfPremio'),
-      evitar_huecos: v.querySelector('#cfHuecos').checked,
-    }));
+    const modo = () => {
+      const fijo = v.querySelector('#cfModo').value === 'fijo';
+      v.querySelector('#cfIntLbl').hidden = !fijo;
+      v.querySelector('#cfModoAyuda').textContent = fijo
+        ? 'Los horarios salen cada turno desde que abrís (9:00, 9:45, 10:30…). Un servicio más largo ocupa también el turno siguiente.'
+        : 'Los horarios salen cada 15 min y se acomodan a lo que dura cada servicio, sin dejar huecos sueltos.';
+    };
+    v.querySelector('#cfModo').addEventListener('change', modo); modo();
+    v.querySelector('#guardarRes').addEventListener('click', e => {
+      const fijo = v.querySelector('#cfModo').value === 'fijo';
+      guardarConfig(e.target, {
+        intervalo_min: fijo ? num('#cfInt') : 15, evitar_huecos: !fijo,
+        anticipacion_min: num('#cfAnt'), dias_adelante: num('#cfDias'), max_turnos_por_cliente: num('#cfMax'), sellos_premio: num('#cfPremio'),
+      });
+    });
   }
 
   async function subPagos(v) {

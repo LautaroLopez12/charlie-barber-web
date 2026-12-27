@@ -310,13 +310,14 @@ begin
     select bl.inicio, bl.fin from public.bloqueos bl where bl.inicio < d1 and bl.fin > d0
   ),
   cand as (
-    -- la grilla de siempre (cada 15 min) ...
+    -- la grilla: cada "intervalo_min" desde que abre (15 en modo libre, 45 en turnos fijos) ...
     select tr.a, tr.b, g.t from tr
       cross join lateral generate_series(tr.a, tr.b - dur, make_interval(mins => c.intervalo_min)) g(t)
-    -- ... más los horarios pegados a lo que ya está ocupado
-    union select tr.a, tr.b, o.f from tr join oc o on o.f >= tr.a and o.f + dur <= tr.b
-    union select tr.a, tr.b, o.i - dur from tr join oc o on o.i - dur >= tr.a and o.i <= tr.b
-    union select tr.a, tr.b, tr.b - dur from tr where tr.b - dur >= tr.a
+    -- ... más los horarios pegados a lo que ya está ocupado (solo en modo libre;
+    -- con turnos fijos, por ejemplo cada 45 min, se respeta la grilla tal cual)
+    union select tr.a, tr.b, o.f from tr join oc o on c.evitar_huecos and o.f >= tr.a and o.f + dur <= tr.b
+    union select tr.a, tr.b, o.i - dur from tr join oc o on c.evitar_huecos and o.i - dur >= tr.a and o.i <= tr.b
+    union select tr.a, tr.b, tr.b - dur from tr where c.evitar_huecos and tr.b - dur >= tr.a
   ),
   libre as (
     select k.t,

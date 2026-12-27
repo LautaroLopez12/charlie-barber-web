@@ -45,6 +45,7 @@
     FOTO: 'No pude leer esa foto. Probá con otra (JPG o PNG).',
     NO_AUTORIZADO: 'Esta cuenta no tiene permiso para entrar al panel.',
     'Invalid login credentials': 'Mail o contraseña incorrectos.',
+    'Email not confirmed': 'Ese usuario todavía no está confirmado. En Supabase → Authentication → Users, confirmalo (o crealo de nuevo tildando "Auto Confirm User").',
     RESENA_INVALIDA: 'Este link de reseña no es válido o el turno todavía no se marcó como hecho.',
     RESENA_ESTRELLAS: 'Elegí de 1 a 5 estrellas.',
     UN_SOLO_REGALO: 'Podés elegir una sola consumición de regalo.',
