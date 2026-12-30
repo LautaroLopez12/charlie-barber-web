@@ -1024,7 +1024,7 @@
       <div class="dias-chips">${ORDEN_DIAS.map(d => `<button type="button" data-d="${d}" class="${abiertos.has(d) ? 'on' : ''}">${T.DIAS[d].slice(0, 3).replace(/^./, x => x.toUpperCase())}</button>`).join('')}</div>
       <div class="fila"><label>De<input type="time" id="rpDe" step="300" value="${tr0[0] ? tr0[0].desde : '09:00'}"></label><label>A<input type="time" id="rpA" step="300" value="${tr0.length ? tr0[tr0.length - 1].hasta : '21:00'}"></label></div>
       <div class="fila"><label>Descanso desde (opcional)<input type="time" id="rpDd" step="300" value="${tr0.length > 1 ? tr0[0].hasta : ''}"></label><label>Hasta<input type="time" id="rpDh" step="300" value="${tr0.length > 1 ? tr0[1].desde : ''}"></label></div>
-      <label>Cada turno dura (min)<input type="number" id="rpPaso" min="10" max="180" step="5" value="${paso0}"></label>
+      <label>Cada turno dura (min)<input type="number" id="rpPaso" min="10" max="120" step="5" value="${paso0}"></label>
       <p class="ayuda" id="rpPrev"></p>
       <button class="btn btn-gold" id="rpAplicar">Aplicar y guardar</button>
     </div>
@@ -1056,7 +1056,7 @@
       const tr = tramosRapidos(), paso = +q('#rpPaso');
       const dias = [...v.querySelectorAll('.dias-chips button.on')].map(b => +b.dataset.d);
       if (!tr) return toast('Revisá los horarios: el "A" tiene que ser después del "De".');
-      if (!(paso >= 10 && paso <= 180)) return toast('Poné cuánto dura cada turno.');
+      if (!(paso >= 10 && paso <= 120)) return toast('Poné cuánto dura cada turno.');
       if (!dias.length) return toast('Elegí al menos un día.');
       // Los días elegidos toman el horario nuevo; los demás quedan como estaban
       const filas = st.horarios.filter(h => !dias.includes(h.dia)).map(h => ({ dia: h.dia, desde: h.desde.slice(0, 5), hasta: h.hasta.slice(0, 5) }))
@@ -1185,7 +1185,7 @@
       <label>Cómo se ofrecen los horarios<select id="cfModo">
         <option value="fijo" ${c.evitar_huecos === false ? 'selected' : ''}>Turnos fijos (ej: cada 45 min desde que abrís)</option>
         <option value="libre" ${c.evitar_huecos !== false ? 'selected' : ''}>Libre: cada 15 min, se acomoda a cada servicio</option></select></label>
-      <div class="fila"><label id="cfIntLbl">Cada turno dura (min)<input type="number" id="cfInt" min="5" max="180" step="5" value="${c.intervalo_min ?? 45}"></label>
+      <div class="fila"><label id="cfIntLbl">Cada turno dura (min)<input type="number" id="cfInt" min="5" max="120" step="5" value="${c.intervalo_min ?? 45}"></label>
       <label>Reservar con al menos (min) de anticipación<input type="number" id="cfAnt" min="0" step="15" value="${c.anticipacion_min ?? 60}"></label></div>
       <div class="fila"><label>Se puede reservar hasta (días)<input type="number" id="cfDias" min="1" max="120" value="${c.dias_adelante ?? 30}"></label>
       <label>Máximo de turnos futuros por cliente<input type="number" id="cfMax" min="1" max="20" value="${c.max_turnos_por_cliente ?? 3}"></label></div>

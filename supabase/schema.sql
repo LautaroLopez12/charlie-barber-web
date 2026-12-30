@@ -14,7 +14,7 @@ create extension if not exists pg_net;   -- para mandar los mails
 create table if not exists public.config (
   id int primary key default 1 check (id = 1),
   zona_horaria text not null default 'America/Argentina/Buenos_Aires',
-  intervalo_min int not null default 15 check (intervalo_min between 5 and 120),
+  intervalo_min int not null default 45 check (intervalo_min between 5 and 120),
   anticipacion_min int not null default 60,      -- no se reserva con menos de esto
   dias_adelante int not null default 30,          -- hasta cuántos días se puede reservar
   max_turnos_por_cliente int not null default 3,  -- turnos futuros por teléfono
@@ -35,7 +35,12 @@ alter table public.config add column if not exists plantillas_wa jsonb not null 
 alter table public.config add column if not exists sellos_premio int not null default 10
   check (sellos_premio between 2 and 50);   -- cada cuántos cortes hay uno gratis
 -- No ofrecer horarios que dejan huecos más chicos que el servicio más corto
-alter table public.config add column if not exists evitar_huecos boolean not null default true;
+alter table public.config add column if not exists evitar_huecos boolean not null default false;
+-- Turnos fijos de 45 min como predeterminado (así trabaja Charlie). Se aplica una sola vez:
+-- si después Charlie lo cambia desde el panel, volver a correr esto no lo pisa.
+alter table public.config add column if not exists turnos_fijos_aplicado boolean not null default false;
+update public.config set intervalo_min = 45, evitar_huecos = false, turnos_fijos_aplicado = true
+ where id = 1 and not turnos_fijos_aplicado;
 -- "Te extrañamos": clientes que no vienen hace más de estos días
 alter table public.config add column if not exists dias_sin_venir int not null default 14
   check (dias_sin_venir between 3 and 365);
