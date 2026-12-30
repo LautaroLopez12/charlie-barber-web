@@ -14,7 +14,7 @@ create extension if not exists pg_net;   -- para mandar los mails
 create table if not exists public.config (
   id int primary key default 1 check (id = 1),
   zona_horaria text not null default 'America/Argentina/Buenos_Aires',
-  intervalo_min int not null default 15 check (intervalo_min between 5 and 120),
+  intervalo_min int not null default 45 check (intervalo_min between 5 and 120),
   anticipacion_min int not null default 60,      -- no se reserva con menos de esto
   dias_adelante int not null default 30,          -- hasta cuántos días se puede reservar
   max_turnos_por_cliente int not null default 3,  -- turnos futuros por teléfono
@@ -35,7 +35,12 @@ alter table public.config add column if not exists plantillas_wa jsonb not null 
 alter table public.config add column if not exists sellos_premio int not null default 10
   check (sellos_premio between 2 and 50);   -- cada cuántos cortes hay uno gratis
 -- No ofrecer horarios que dejan huecos más chicos que el servicio más corto
-alter table public.config add column if not exists evitar_huecos boolean not null default true;
+alter table public.config add column if not exists evitar_huecos boolean not null default false;
+-- Turnos fijos de 45 min como predeterminado (así trabaja Charlie). Se aplica una sola vez:
+-- si después Charlie lo cambia desde el panel, volver a correr esto no lo pisa.
+alter table public.config add column if not exists turnos_fijos_aplicado boolean not null default false;
+update public.config set intervalo_min = 45, evitar_huecos = false, turnos_fijos_aplicado = true
+ where id = 1 and not turnos_fijos_aplicado;
 -- "Te extrañamos": clientes que no vienen hace más de estos días
 alter table public.config add column if not exists dias_sin_venir int not null default 14
   check (dias_sin_venir between 3 and 365);
@@ -198,10 +203,24 @@ select * from (values
   ('Perfilado de barba', 'Contornos, máquina y navaja.', 20, 8000, 3)
 ) v where not exists (select 1 from public.servicios);
 
+-- Horario de Charlie: lunes a sábado, turnos de 9:00 a 11:15 y de 17:15 a 20:15 (atiende hasta las 12 y las 21)
 insert into public.horarios (dia, desde, hasta)
 select d, t.desde::time, t.hasta::time
-from generate_series(1, 6) d, (values ('09:30', '12:00'), ('16:00', '21:00')) t(desde, hasta)
+from generate_series(1, 6) d, (values ('09:00', '12:00'), ('17:15', '21:00')) t(desde, hasta)
 where not exists (select 1 from public.horarios);
+-- En una base que ya existía, se cambia una sola vez al horario de Charlie;
+-- si después lo cambia desde el panel, volver a correr esto no lo pisa.
+alter table public.config add column if not exists horario_charlie_aplicado boolean not null default false;
+do $$
+begin
+  if not (select horario_charlie_aplicado from public.config where id = 1) then
+    delete from public.horarios;
+    insert into public.horarios (dia, desde, hasta)
+    select d, t.desde::time, t.hasta::time
+    from generate_series(1, 6) d, (values ('09:00', '12:00'), ('17:15', '21:00')) t(desde, hasta);
+    update public.config set horario_charlie_aplicado = true where id = 1;
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------
 --  Funciones de ayuda
@@ -310,13 +329,14 @@ begin
     select bl.inicio, bl.fin from public.bloqueos bl where bl.inicio < d1 and bl.fin > d0
   ),
   cand as (
-    -- la grilla de siempre (cada 15 min) ...
+    -- la grilla: cada "intervalo_min" desde que abre (15 en modo libre, 45 en turnos fijos) ...
     select tr.a, tr.b, g.t from tr
       cross join lateral generate_series(tr.a, tr.b - dur, make_interval(mins => c.intervalo_min)) g(t)
-    -- ... más los horarios pegados a lo que ya está ocupado
-    union select tr.a, tr.b, o.f from tr join oc o on o.f >= tr.a and o.f + dur <= tr.b
-    union select tr.a, tr.b, o.i - dur from tr join oc o on o.i - dur >= tr.a and o.i <= tr.b
-    union select tr.a, tr.b, tr.b - dur from tr where tr.b - dur >= tr.a
+    -- ... más los horarios pegados a lo que ya está ocupado (solo en modo libre;
+    -- con turnos fijos, por ejemplo cada 45 min, se respeta la grilla tal cual)
+    union select tr.a, tr.b, o.f from tr join oc o on c.evitar_huecos and o.f >= tr.a and o.f + dur <= tr.b
+    union select tr.a, tr.b, o.i - dur from tr join oc o on c.evitar_huecos and o.i - dur >= tr.a and o.i <= tr.b
+    union select tr.a, tr.b, tr.b - dur from tr where c.evitar_huecos and tr.b - dur >= tr.a
   ),
   libre as (
     select k.t,

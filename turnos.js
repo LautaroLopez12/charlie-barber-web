@@ -120,7 +120,15 @@
         slotsEl.innerHTML = '<span class="cargando">No quedan horarios libres este día. Probá con otro.</span>';
         return;
       }
+      // Agrupados: Mañana (antes de las 12), Tarde (hasta las 19:30) y Noche
+      const franja = ini => { const h = T.hm(ini); return h < '12:00' ? 'Mañana' : h < '19:30' ? 'Tarde' : 'Noche'; };
+      let ultima = null;
       libres.forEach(ini => {
+        if (franja(ini) !== ultima) {
+          ultima = franja(ini);
+          const t = document.createElement('span'); t.className = 'franja'; t.textContent = ultima;
+          slotsEl.appendChild(t);
+        }
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'slot'; b.textContent = T.hm(ini);
         b.addEventListener('click', () => {
