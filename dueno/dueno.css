@@ -353,3 +353,4 @@ b.oro, .oro { color: var(--gold); }
 .dias-chips button { border: 1px solid var(--line-2); background: var(--bg-2); color: var(--muted); border-radius: 9px; padding: 8px 0; font-size: 12.5px; font-family: inherit; }
 .dias-chips button.on { border-color: var(--gold); background: var(--gold-bg); color: var(--gold); font-weight: 600; }
 #rpPrev b { color: var(--text); }
+.rapidos { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 10px; }

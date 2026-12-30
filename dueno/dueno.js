@@ -179,10 +179,23 @@
         <div><h2>${T.larga(fecha).replace(/^./, c => c.toUpperCase())}</h2><span class="muted small">${activos.length} reserva${activos.length === 1 ? '' : 's'}</span></div>
       </div>
       <button class="horario-card" id="irHorario"><span style="font-size:20px">🕘</span><div><b>${h.titulo}</b><span>${h.sub}</span></div><span class="flecha">›</span></button>
+      <div class="rapidos">
+        <button class="btn btn-line btn-sm" id="cerrarDia">⛔ Cerrar este día</button>
+        <button class="btn btn-line btn-sm" id="bloquearRato">⏱ Bloquear un rato</button>
+      </div>
       ${ahora}
       ${pendientes.length ? `<button class="btn btn-line cumplidos" id="marcarCumplidos">✓ Marcar como cumplidos los ${pendientes.length} turno${pendientes.length === 1 ? '' : 's'} que ya pasaron</button>` : ''}
       ${items.length ? items.map(i => i.tipo === 'b' ? itemBloqueo(i.x) : itemTurno(i.x)).join('') : '<p class="vacio">No hay turnos este día. Tocá + para cargar uno.</p>'}`;
     cuerpo.querySelector('#irHorario').addEventListener('click', () => { ir('menu'); abrirSub('horario'); });
+    cuerpo.querySelector('#bloquearRato').addEventListener('click', () => formBloqueo(fecha));
+    const cd = cuerpo.querySelector('#cerrarDia');
+    cd.addEventListener('click', () => {
+      if (!cd.dataset.seguro) { cd.dataset.seguro = '1'; cd.textContent = '¿Seguro? Tocá de nuevo'; return; }
+      conBoton(cd, async () => {
+        await Datos.crearBloqueo({ inicio: T.fecha(fecha).toISOString(), fin: T.fecha(T.sumarDias(fecha, 1)).toISOString(), motivo: 'Día cerrado' });
+        toast(activos.length ? 'Día cerrado. Los turnos que ya estaban siguen en pie: avisales o cancelalos.' : 'Día cerrado: nadie puede reservar.'); verAgenda();
+      });
+    });
     const mc = cuerpo.querySelector('#marcarCumplidos');
     if (mc) mc.addEventListener('click', () => conBoton(mc, async () => {
       for (const t of pendientes) await Datos.actualizarTurno(t.id, { estado: 'asistio' });
