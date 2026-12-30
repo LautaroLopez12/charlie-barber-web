@@ -203,10 +203,10 @@ select * from (values
   ('Perfilado de barba', 'Contornos, máquina y navaja.', 20, 8000, 3)
 ) v where not exists (select 1 from public.servicios);
 
--- Horario de Charlie: lunes a sábado, turnos de 9:00 a 11:15 y de 17:15 a 20:15 (atiende hasta las 12 y las 21)
+-- Horario de Charlie: lunes a sábado, turnos de 9:00 a 11:15 y de 17:15 a 18:45 (atiende hasta las 12 y las 19:30)
 insert into public.horarios (dia, desde, hasta)
 select d, t.desde::time, t.hasta::time
-from generate_series(1, 6) d, (values ('09:00', '12:00'), ('17:15', '21:00')) t(desde, hasta)
+from generate_series(1, 6) d, (values ('09:00', '12:00'), ('17:15', '19:30')) t(desde, hasta)
 where not exists (select 1 from public.horarios);
 -- En una base que ya existía, se cambia una sola vez al horario de Charlie;
 -- si después lo cambia desde el panel, volver a correr esto no lo pisa.
@@ -217,7 +217,7 @@ begin
     delete from public.horarios;
     insert into public.horarios (dia, desde, hasta)
     select d, t.desde::time, t.hasta::time
-    from generate_series(1, 6) d, (values ('09:00', '12:00'), ('17:15', '21:00')) t(desde, hasta);
+    from generate_series(1, 6) d, (values ('09:00', '12:00'), ('17:15', '19:30')) t(desde, hasta);
     update public.config set horario_charlie_aplicado = true where id = 1;
   end if;
 end $$;
